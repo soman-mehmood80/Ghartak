@@ -4,26 +4,28 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Theme colors are RGB channel CSS variables so admin changes apply live
+        // and Tailwind opacity modifiers (e.g. bg-sabz/20) keep working.
         sabz: {
-          DEFAULT: '#0E6B3B',
-          dark: '#08381F',
-          light: '#E8F3EC',
-          50: '#F1F8F4',
-          100: '#DDEFE3',
-          600: '#0E6B3B',
-          700: '#0B5630',
-          800: '#08381F',
+          DEFAULT: 'rgb(var(--sabz) / <alpha-value>)',
+          dark: 'rgb(var(--sabz-dark) / <alpha-value>)',
+          light: 'rgb(var(--sabz-light) / <alpha-value>)',
+          50: 'rgb(var(--sabz-50) / <alpha-value>)',
+          100: 'rgb(var(--sabz-100) / <alpha-value>)',
+          600: 'rgb(var(--sabz-600) / <alpha-value>)',
+          700: 'rgb(var(--sabz-700) / <alpha-value>)',
+          800: 'rgb(var(--sabz-800) / <alpha-value>)',
         },
         haldi: {
-          DEFAULT: '#F2B705',
-          soft: '#FFF8E1',
-          dark: '#B88900',
+          DEFAULT: 'rgb(var(--haldi) / <alpha-value>)',
+          soft: 'rgb(var(--haldi-soft) / <alpha-value>)',
+          dark: 'rgb(var(--haldi-dark) / <alpha-value>)',
         },
-        mirch: '#D7392B',
-        ink: '#17301F',
-        muted: '#5C6B61',
-        canvas: '#F6F8F4',
-        line: '#E5ECD9',
+        mirch: 'rgb(var(--mirch) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
       },
       fontFamily: {
         display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],

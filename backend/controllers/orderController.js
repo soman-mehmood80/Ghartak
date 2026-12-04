@@ -9,6 +9,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 const { success, created } = require('../utils/apiResponse');
 const { makeOrderNumber } = require('../utils/orderNumber');
+const { sanitizeLocation } = require('../utils/geo');
 const { sendOrderPlaced, sendStatusUpdate, sendRiderDeliveredAdmin, sendCustomerCancelled } = require('../services/notificationService');
 
 const STATUS_FLOW = ['placed', 'confirmed', 'packed', 'out_for_delivery', 'delivered'];
@@ -36,6 +37,7 @@ function sanitizeAddress(a = {}, area = null) {
     area: area ? String(area.name || '').trim() : String(a.area || '').trim(),
     city: area?.city ? String(area.city).trim() : String(a.city || '').trim(),
     postalCode: String(a.postalCode || '').trim(),
+    location: sanitizeLocation(a.location),
   };
   for (const k of ['fullName', 'phone', 'line1']) {
     if (!address[k]) throw AppError.badRequest(`${k === 'fullName' ? 'Full name' : k === 'phone' ? 'Phone number' : 'Address line 1'} is required.`);
@@ -259,6 +261,7 @@ exports.create = asyncHandler(async (req, res) => {
       city: shippingAddress.city,
       postalCode: shippingAddress.postalCode,
       deliveryNote: note,
+      location: shippingAddress.location,
     };
     if (!req.user.phone) req.user.phone = shippingAddress.phone;
     await req.user.save({ validateBeforeSave: false }).catch(() => {});

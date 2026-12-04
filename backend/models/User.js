@@ -2,6 +2,7 @@
 
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const locationSchema = require('./locationSchema');
 
 const addressSchema = new mongoose.Schema(
   {
@@ -14,6 +15,7 @@ const addressSchema = new mongoose.Schema(
     city: { type: String, trim: true, default: '' },
     postalCode: { type: String, trim: true, default: '' },
     deliveryNote: { type: String, trim: true, default: '' },
+    location: { type: locationSchema, default: null },
   },
   { _id: false }
 );

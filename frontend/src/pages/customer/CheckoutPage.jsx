@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { MapPin, Truck, CreditCard, AlertCircle } from 'lucide-react';
+import { MapPin, Truck, CreditCard, AlertCircle, Navigation, ExternalLink } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
@@ -19,6 +19,8 @@ export default function CheckoutPage() {
   const [zoneId, setZoneId] = useState('');
   const [areaId, setAreaId] = useState('');
   const [saveAddress, setSaveAddress] = useState(true);
+  const [coords, setCoords] = useState(null);
+  const [locating, setLocating] = useState(false);
   const [form, setForm] = useState({
     fullName: '', phone: '', line1: '', line2: '', area: '', city: '', postalCode: '', note: '',
   });
@@ -69,6 +71,9 @@ export default function CheckoutPage() {
       postalCode: a.postalCode || p.postalCode,
       note: a.deliveryNote || p.note,
     }));
+    if (a.location?.lat != null && a.location?.lng != null) {
+      setCoords({ ...a.location });
+    }
     if (chosenArea) {
       setAreaId(String(chosenArea._id));
       setZoneId(String(chosenArea.zoneId || settings?.deliveryZones?.[0]?._id || ''));
@@ -98,6 +103,33 @@ export default function CheckoutPage() {
     if (area?.zoneId) setZoneId(String(area.zoneId));
   };
 
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setError('Location is not supported on this device. Please enter your address manually.');
+      return;
+    }
+    setError('');
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude, accuracy } = position.coords;
+        setCoords({ lat: latitude, lng: longitude, accuracy });
+        setLocating(false);
+        toast.success('Location added — the rider can now find you faster');
+      },
+      (err) => {
+        const messages = {
+          1: 'Location permission denied. Enable location access for this site/app, then try again.',
+          2: 'Location is unavailable. Please try again or enter your address manually.',
+          3: 'Location request timed out. Please try again.',
+        };
+        setError(messages[err.code] || 'Could not get your location. Please enter your address manually.');
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     setError('');
@@ -122,6 +154,7 @@ export default function CheckoutPage() {
         shippingAddress: {
           fullName: form.fullName, phone: form.phone, line1: form.line1, line2: form.line2,
           area: selectedArea?.name || form.area, city: selectedArea?.city || form.city, postalCode: form.postalCode,
+          location: coords ? { lat: coords.lat, lng: coords.lng, accuracy: coords.accuracy } : undefined,
         },
         note: form.note,
         saveAddress,
@@ -165,6 +198,23 @@ export default function CheckoutPage() {
               <div><label className="label">Phone number *</label><input className="input" value={form.phone} onChange={set('phone')} required /></div>
               <div className="sm:col-span-2"><label className="label">Address line 1 *</label><input className="input" value={form.line1} onChange={set('line1')} required placeholder="House, street, building" /></div>
               <div className="sm:col-span-2"><label className="label">Address line 2</label><input className="input" value={form.line2} onChange={set('line2')} placeholder="Apartment, landmark (optional)" /></div>
+              <div className="sm:col-span-2 rounded-xl border border-line bg-sabz-50/40 px-4 py-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="button" onClick={useCurrentLocation} disabled={locating} className="btn-outline inline-flex items-center gap-2">
+                    <Navigation size={15} /> {locating ? 'Getting location...' : 'Use my current location'}
+                  </button>
+                  {coords && (
+                    <>
+                      <span className="text-xs font-bold text-sabz">Location added ✓</span>
+                      <a href={`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-sabz hover:underline">
+                        <ExternalLink size={13} /> View pin
+                      </a>
+                      <button type="button" onClick={() => setCoords(null)} className="text-xs text-muted underline">Remove</button>
+                    </>
+                  )}
+                </div>
+                <p className="mt-2 text-[11px] text-muted">Adds your exact pin to the order so the rider can reach you faster. Optional — you can still use the address above.</p>
+              </div>
               {activeAreas.length > 0 && (
                 <div className="sm:col-span-2">
                   <label className="label">Delivery area *</label>

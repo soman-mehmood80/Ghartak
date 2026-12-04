@@ -43,6 +43,23 @@ function parseEmails(raw) {
   return [];
 }
 
+const THEME_KEYS = ['primary', 'primaryDark', 'accent', 'accentDark', 'danger', 'ink', 'muted', 'canvas', 'line'];
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function parseTheme(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw AppError.badRequest('Theme must be an object of color values.');
+  }
+  const parsed = {};
+  for (const key of THEME_KEYS) {
+    if (raw[key] === undefined) continue;
+    const value = String(raw[key]).trim();
+    if (!HEX_COLOR.test(value)) throw AppError.badRequest(`Invalid color for ${key}. Use a hex value like #0E6B3B.`);
+    parsed[key] = value.toUpperCase();
+  }
+  return parsed;
+}
+
 exports.getPublic = asyncHandler(async (_req, res) => {
   const s = await Settings.getSingleton();
   return success(res, {
@@ -58,6 +75,7 @@ exports.getPublic = asyncHandler(async (_req, res) => {
     minimumOrderAmount: s.minimumOrderAmount,
     flatDeliveryCharge: s.flatDeliveryCharge,
     freeDeliveryAbove: s.freeDeliveryAbove,
+    theme: s.theme || {},
     deliveryZones: (s.deliveryZones || []).filter((z) => z.isActive).map((z) => ({ _id: z._id, name: z.name, areas: z.areas, charge: z.charge })),
     deliveryAreas: (s.deliveryAreas || []).filter((a) => a.isActive).map((a) => ({ _id: a._id, name: a.name, city: a.city, zoneId: a.zoneId, charge: a.charge, minOrder: a.minOrder })),
   });
@@ -96,6 +114,9 @@ exports.update = asyncHandler(async (req, res) => {
   if (body.deliveryZones !== undefined) s.deliveryZones = parseZones(body.deliveryZones);
   if (body.deliveryAreas !== undefined) s.deliveryAreas = parseAreas(body.deliveryAreas);
   if (body.orderAlertEmails !== undefined) s.orderAlertEmails = parseEmails(body.orderAlertEmails);
+  if (body.theme !== undefined) {
+    s.theme = { ...(s.theme?.toObject?.() || s.theme || {}), ...parseTheme(body.theme) };
+  }
 
   await s.save();
   return success(res, { ...s.toObject(), smtpConfigured: isConfigured(), cloudinaryConfigured }, 'Settings saved.');

@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Save, Plus, Trash2, Send, Store, Truck, MapPin, Mail, Cloud, CheckCircle2, XCircle } from 'lucide-react';
+import { Save, Plus, Trash2, Send, Store, Truck, MapPin, Mail, Cloud, CheckCircle2, XCircle, Palette, RotateCcw } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { PageLoader } from '../../components/Loading';
+import { useTheme } from '../../context/ThemeContext';
+import { DEFAULT_THEME, THEME_FIELDS } from '../../utils/theme';
 
 const emptyZone = { name: '', areas: '', charge: 0, isActive: true };
 const emptyArea = { name: '', city: 'Lahore', zoneId: '', charge: 0, minOrder: 0, isActive: true, notes: '' };
 
 export default function AdminSettings() {
+  const { refreshTheme } = useTheme();
   const [settings, setSettings] = useState(null);
   const [zones, setZones] = useState([]);
   const [areas, setAreas] = useState([]);
@@ -37,6 +40,7 @@ export default function AdminSettings() {
   const set = (k) => (e) => setSettings((p) => ({ ...p, [k]: e.target.value }));
   const setNum = (k) => (e) => setSettings((p) => ({ ...p, [k]: Number(e.target.value || 0) }));
   const setBool = (k) => (e) => setSettings((p) => ({ ...p, [k]: e.target.checked }));
+  const setTheme = (k) => (e) => setSettings((p) => ({ ...p, theme: { ...(p.theme || {}), [k]: e.target.value } }));
   const setZone = (idx, key, value) => setZones((p) => p.map((z, i) => (i === idx ? { ...z, [key]: value } : z)));
   const setArea = (idx, key, value) => setAreas((p) => p.map((a, i) => (i === idx ? { ...a, [key]: value } : a)));
 
@@ -44,7 +48,7 @@ export default function AdminSettings() {
     e.preventDefault(); setSaving(true); setError('');
     try {
       await api.put('/settings', { ...settings, deliveryZones: zones, deliveryAreas: areas, orderAlertEmails: emails });
-      toast.success('Settings saved'); await load();
+      toast.success('Settings saved'); await load(); await refreshTheme();
     } catch (err) { setError(getErrorMessage(err)); }
     finally { setSaving(false); }
   };
@@ -136,6 +140,34 @@ export default function AdminSettings() {
           <div className="rounded-xl border border-line p-4"><div className="flex items-center gap-2 font-bold text-sm"><Mail size={17} /> SMTP</div><div className={`mt-1 flex items-center gap-1 text-sm ${smtp?.ok ? 'text-sabz' : 'text-mirch'}`}>{smtp?.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{smtp?.message || 'Not configured'}</div></div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2"><input className="input flex-1" type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="recipient@example.com" /><button type="button" onClick={testEmail} disabled={testing || !testTo} className="btn-outline !py-2.5"><Send size={16} /> {testing ? 'Sending...' : 'Send test email'}</button></div>
+      </section>
+
+      <section className="card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-display text-lg font-bold"><Palette size={20} className="text-sabz" /> Theme colors</div>
+          <button type="button" onClick={() => setSettings((p) => ({ ...p, theme: { ...DEFAULT_THEME } }))} className="btn-outline !py-2 text-sm"><RotateCcw size={15} /> Reset to default</button>
+        </div>
+        <p className="text-sm text-muted">Changes apply to the customer store, admin panel and rider app after saving. Choose colors that match your brand.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {THEME_FIELDS.map(([key, label]) => {
+            const value = settings.theme?.[key] || DEFAULT_THEME[key];
+            return (
+              <label key={key} className="flex items-center gap-3 rounded-xl border border-line p-3">
+                <input type="color" value={value} onChange={setTheme(key)} className="h-10 w-10 cursor-pointer rounded-lg border-0 bg-transparent p-0" aria-label={label} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-bold">{label}</span>
+                  <input className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1 font-mono text-xs uppercase text-muted" value={value} onChange={setTheme(key)} aria-label={`${label} hex value`} />
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+          <span className="text-xs font-bold text-muted">Preview</span>
+          <span className="rounded-lg px-3 py-2 text-xs font-bold text-white" style={{ background: settings.theme?.primary || DEFAULT_THEME.primary }}>Primary button</span>
+          <span className="rounded-lg px-3 py-2 text-xs font-bold text-ink" style={{ background: settings.theme?.accent || DEFAULT_THEME.accent }}>Accent badge</span>
+          <span className="rounded-lg border px-3 py-2 text-xs" style={{ borderColor: settings.theme?.line || DEFAULT_THEME.line, background: settings.theme?.canvas || DEFAULT_THEME.canvas, color: settings.theme?.ink || DEFAULT_THEME.ink }}>Page style</span>
+        </div>
       </section>
 
       <button type="submit" disabled={saving} className="btn-primary"><Save size={17} /> {saving ? 'Saving...' : 'Save settings'}</button>

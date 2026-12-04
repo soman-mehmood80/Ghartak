@@ -1,6 +1,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
+const locationSchema = require('./locationSchema');
 
 const ORDER_STATUSES = ['placed', 'confirmed', 'packed', 'out_for_delivery', 'delivered', 'cancelled'];
 const PAYMENT_STATUSES = ['pending', 'paid'];
@@ -52,6 +53,7 @@ const orderSchema = new mongoose.Schema(
       area: { type: String, default: '' },
       city: { type: String, default: '' },
       postalCode: { type: String, default: '' },
+      location: { type: locationSchema, default: null },
     },
     deliveryZone: {
       id: { type: String, default: '' },

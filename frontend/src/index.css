@@ -3,14 +3,23 @@
 @tailwind utilities;
 
 :root {
-  --sabz: #0E6B3B;
-  --sabz-dark: #08381F;
-  --haldi: #F2B705;
-  --mirch: #D7392B;
-  --ink: #17301F;
-  --muted: #5C6B61;
-  --canvas: #F6F8F4;
-  --line: #E5ECD9;
+  /* RGB channels so Tailwind can apply opacity modifiers. Updated at runtime by ThemeProvider. */
+  --sabz: 14 107 59;
+  --sabz-dark: 8 56 31;
+  --sabz-light: 232 243 236;
+  --sabz-50: 241 248 244;
+  --sabz-100: 221 239 227;
+  --sabz-600: 14 107 59;
+  --sabz-700: 11 86 48;
+  --sabz-800: 8 56 31;
+  --haldi: 242 183 5;
+  --haldi-soft: 255 248 225;
+  --haldi-dark: 184 137 0;
+  --mirch: 215 57 43;
+  --ink: 23 48 31;
+  --muted: 92 107 97;
+  --canvas: 246 248 244;
+  --line: 229 236 217;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -19,8 +28,8 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   font-family: 'Manrope', system-ui, sans-serif;
-  background: var(--canvas);
-  color: var(--ink);
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -29,7 +38,7 @@ body {
 @layer base {
   * { @apply border-line; }
   h1,h2,h3,h4,h5,h6 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -0.02em; }
-  ::selection { background: #F2B705; color: #17301F; }
+  ::selection { background: rgb(var(--haldi)); color: rgb(var(--ink)); }
   a, button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 }
 
@@ -57,7 +66,7 @@ body {
 
 /* Chalkboard */
 .chalkboard {
-  background: linear-gradient(180deg, #0f3e26 0%, #08381f 100%);
+  background: linear-gradient(180deg, rgb(var(--sabz-700)) 0%, rgb(var(--sabz-800)) 100%);
   position: relative;
 }
 .chalkboard::before {

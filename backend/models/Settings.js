@@ -25,6 +25,21 @@ const deliveryAreaSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const themeSchema = new mongoose.Schema(
+  {
+    primary: { type: String, default: '#0E6B3B' },
+    primaryDark: { type: String, default: '#08381F' },
+    accent: { type: String, default: '#F2B705' },
+    accentDark: { type: String, default: '#B88900' },
+    danger: { type: String, default: '#D7392B' },
+    ink: { type: String, default: '#17301F' },
+    muted: { type: String, default: '#5C6B61' },
+    canvas: { type: String, default: '#F6F8F4' },
+    line: { type: String, default: '#E5ECD9' },
+  },
+  { _id: false }
+);
+
 const settingsSchema = new mongoose.Schema(
   {
     singleton: { type: String, default: 'main', unique: true, immutable: true },
@@ -43,6 +58,7 @@ const settingsSchema = new mongoose.Schema(
     deliveryZones: { type: [deliveryZoneSchema], default: [] },
     deliveryAreas: { type: [deliveryAreaSchema], default: [] },
     orderAlertEmails: { type: [String], default: [] },
+    theme: { type: themeSchema, default: () => ({}) },
     seedFlags: {
       defaultRiderSeeded: { type: Boolean, default: false },
     },

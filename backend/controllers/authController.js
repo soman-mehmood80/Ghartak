@@ -7,6 +7,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 const { success, created } = require('../utils/apiResponse');
 const { signAccessToken, createResetToken } = require('../utils/tokens');
+const { sanitizeLocation } = require('../utils/geo');
 const { sendMail } = require('../services/emailService');
 const { welcomeEmail, passwordResetEmail } = require('../services/emailTemplates');
 
@@ -83,6 +84,7 @@ exports.updateProfile = asyncHandler(async (req, res) => {
       city: String(a.city || '').trim(),
       postalCode: String(a.postalCode || '').trim(),
       deliveryNote: String(a.deliveryNote || '').trim(),
+      location: sanitizeLocation(a.location),
     };
     if (!user.address.line1) user.address = undefined;
   }

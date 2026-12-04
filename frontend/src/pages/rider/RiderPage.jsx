@@ -65,7 +65,12 @@ export default function RiderPage() {
                 <div className="rounded-xl bg-sabz-50/70 p-4 text-sm space-y-2">
                   <div className="flex items-center gap-2 font-semibold"><MapPin size={16} className="text-sabz" /> {a.fullName} · {a.phone}</div>
                   <div className="text-muted">{[a.line1, a.line2, a.area, a.city].filter(Boolean).join(', ')}</div>
-                  <a href={`tel:${a.phone}`} className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><Phone size={13} /> Call customer</a>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <a href={`tel:${a.phone}`} className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><Phone size={13} /> Call customer</a>
+                    {a.location?.lat != null && a.location?.lng != null && (
+                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${a.location.lat},${a.location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><Navigation size={13} /> Directions to pin</a>
+                    )}
+                  </div>
                 </div>
 
                 <div className="text-sm"><span className="text-muted">Items: </span><span className="font-semibold">{order.items?.length || 0}</span><span className="text-muted"> · Delivery: </span><span className="font-semibold">{formatPKR(order.deliveryCharge)}</span></div>
