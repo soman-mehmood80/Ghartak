@@ -28,25 +28,26 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android SDK components
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$HOME/.android/sdk}"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
+          sdkmanager --sdk_root="$SDK_ROOT" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci --no-audit --no-fund
 
-      - name: Write API URL from repository secret
+      - name: Configure API URL
         working-directory: frontend
         env:
           VITE_API_URL_SECRET: ${{ secrets.VITE_API_URL }}
         run: |
-          if [ -z "$VITE_API_URL_SECRET" ]; then
-            echo "::error::Repository secret VITE_API_URL is required, e.g. https://api.example.com/api"
-            exit 1
-          fi
-          echo "VITE_API_URL=$VITE_API_URL_SECRET" > .env
+          API_URL="${VITE_API_URL_SECRET:-https://ghartak-api.vercel.app/api}"
+          echo "Using API URL: $API_URL"
+          echo "VITE_API_URL=$API_URL" > .env
 
       - name: Add Android platform if missing
         working-directory: frontend
