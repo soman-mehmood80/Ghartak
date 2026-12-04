@@ -21,3 +21,6 @@ Thumbs.db
 # Coverage / test output
 coverage/
 test-results/
+
+# Vercel local project links
+.vercel/

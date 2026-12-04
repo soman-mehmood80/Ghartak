@@ -16,3 +16,8 @@ android/captures/
 android/.idea/
 *.apk
 *.aab
+
+.vercel
+.env
+.env.*
+!.env.example
