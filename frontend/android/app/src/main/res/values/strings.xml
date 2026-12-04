@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ghar Tak</string>
+    <string name="title_activity_main">Ghar Tak</string>
+    <string name="package_name">pk.ghartak.app</string>
+    <string name="custom_url_scheme">pk.ghartak.app</string>
+</resources>

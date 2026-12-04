@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { Save, Plus, Trash2, Send, Store, Truck, MapPin, Mail, Cloud, CheckCircle2, XCircle } from 'lucide-react';
+import api, { getErrorMessage } from '../../services/api';
+import { PageLoader } from '../../components/Loading';
+
+const emptyZone = { name: '', areas: '', charge: 0, isActive: true };
+const emptyArea = { name: '', city: 'Lahore', zoneId: '', charge: 0, minOrder: 0, isActive: true, notes: '' };
+
+export default function AdminSettings() {
+  const [settings, setSettings] = useState(null);
+  const [zones, setZones] = useState([]);
+  const [areas, setAreas] = useState([]);
+  const [emails, setEmails] = useState('');
+  const [testTo, setTestTo] = useState('');
+  const [smtp, setSmtp] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [{ data }, smtpRes] = await Promise.all([api.get('/settings/admin'), api.get('/settings/smtp-status').catch(() => ({ data: { data: { configured: false, ok: false } } }))]);
+      setSettings(data.data);
+      setZones(data.data.deliveryZones || []);
+      setAreas(data.data.deliveryAreas || []);
+      setEmails((data.data.orderAlertEmails || []).join(', '));
+      setSmtp(smtpRes.data.data);
+      setTestTo(data.data.storeEmail || '');
+    } catch (e) { setError(getErrorMessage(e)); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const set = (k) => (e) => setSettings((p) => ({ ...p, [k]: e.target.value }));
+  const setNum = (k) => (e) => setSettings((p) => ({ ...p, [k]: Number(e.target.value || 0) }));
+  const setBool = (k) => (e) => setSettings((p) => ({ ...p, [k]: e.target.checked }));
+  const setZone = (idx, key, value) => setZones((p) => p.map((z, i) => (i === idx ? { ...z, [key]: value } : z)));
+  const setArea = (idx, key, value) => setAreas((p) => p.map((a, i) => (i === idx ? { ...a, [key]: value } : a)));
+
+  const save = async (e) => {
+    e.preventDefault(); setSaving(true); setError('');
+    try {
+      await api.put('/settings', { ...settings, deliveryZones: zones, deliveryAreas: areas, orderAlertEmails: emails });
+      toast.success('Settings saved'); await load();
+    } catch (err) { setError(getErrorMessage(err)); }
+    finally { setSaving(false); }
+  };
+
+  const testEmail = async () => {
+    setTesting(true);
+    try { const { data } = await api.post('/settings/test-email', { to: testTo }); toast.success(data.message || 'Test email sent'); }
+    catch (e) { toast.error(getErrorMessage(e)); }
+    finally { setTesting(false); }
+  };
+
+  if (loading) return <PageLoader label="Loading settings..." />;
+  if (!settings) return <div className="card p-6 text-red-700">{error || 'Could not load settings.'}</div>;
+
+  return (
+    <form onSubmit={save} className="max-w-5xl space-y-6">
+      <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-sabz">Admin</p><h1 className="font-display text-3xl font-extrabold">Delivery & settings</h1></div>
+      {error && <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+
+      <section className="card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 font-display text-lg font-bold"><Store size={20} className="text-sabz" /> Store</div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div><label className="label">Store name</label><input className="input" value={settings.storeName || ''} onChange={set('storeName')} /></div>
+          <div><label className="label">Urdu wordmark</label><input className="input font-urdu" dir="rtl" value={settings.storeNameUrdu || ''} onChange={set('storeNameUrdu')} /></div>
+          <div><label className="label">Phone</label><input className="input" value={settings.storePhone || ''} onChange={set('storePhone')} /></div>
+          <div><label className="label">WhatsApp number (digits only)</label><input className="input" value={settings.storeWhatsApp || ''} onChange={set('storeWhatsApp')} /></div>
+          <div><label className="label">Email</label><input className="input" type="email" value={settings.storeEmail || ''} onChange={set('storeEmail')} /></div>
+          <div><label className="label">Address</label><input className="input" value={settings.storeAddress || ''} onChange={set('storeAddress')} /></div>
+        </div>
+        <div><label className="label">Delivery time text</label><input className="input" value={settings.deliveryTimeText || ''} onChange={set('deliveryTimeText')} /></div>
+        <div className="flex flex-wrap items-center gap-6">
+          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!settings.isStoreOpen} onChange={setBool('isStoreOpen')} className="accent-sabz" /> Store open</label>
+          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!settings.smtpConfigured} readOnly disabled /> SMTP configured</label>
+          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!!settings.cloudinaryConfigured} readOnly disabled /> Cloudinary configured</label>
+        </div>
+        <div><label className="label">Closed message</label><input className="input" value={settings.storeClosedMessage || ''} onChange={set('storeClosedMessage')} /></div>
+      </section>
+
+      <section className="card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 font-display text-lg font-bold"><Truck size={20} className="text-sabz" /> Delivery charges</div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div><label className="label">Minimum order (PKR)</label><input className="input" type="number" min="0" value={settings.minimumOrderAmount || 0} onChange={setNum('minimumOrderAmount')} /></div>
+          <div><label className="label">Flat charge when no zones active (PKR)</label><input className="input" type="number" min="0" value={settings.flatDeliveryCharge || 0} onChange={setNum('flatDeliveryCharge')} /></div>
+          <div><label className="label">Free delivery above (PKR, 0 = off)</label><input className="input" type="number" min="0" value={settings.freeDeliveryAbove || 0} onChange={setNum('freeDeliveryAbove')} /></div>
+        </div>
+        <div className="flex items-center justify-between"><h3 className="font-bold">Delivery zones</h3><button type="button" onClick={() => setZones((p) => [...p, { ...emptyZone }])} className="btn-outline !py-2 text-sm"><Plus size={15} /> Add zone</button></div>
+        {zones.length === 0 && <p className="text-sm text-muted">No active zones. The flat delivery charge will be used at checkout.</p>}
+        <div className="space-y-3">
+          {zones.map((z, i) => (
+            <div key={z._id || `new-zone-${i}`} className="grid gap-3 sm:grid-cols-[1fr_1fr_140px_90px_44px] rounded-xl border border-line p-3">
+              <input className="input" placeholder="Zone name" value={z.name} onChange={(e) => setZone(i, 'name', e.target.value)} />
+              <input className="input" placeholder="Areas / distance" value={z.areas} onChange={(e) => setZone(i, 'areas', e.target.value)} />
+              <input className="input" type="number" min="0" placeholder="Charge" value={z.charge} onChange={(e) => setZone(i, 'charge', Number(e.target.value || 0))} />
+              <label className="flex items-center justify-center gap-1 text-xs font-semibold"><input type="checkbox" checked={!!z.isActive} onChange={(e) => setZone(i, 'isActive', e.target.checked)} className="accent-sabz" /> Active</label>
+              <button type="button" onClick={() => setZones((p) => p.filter((_, idx) => idx !== i))} className="flex h-11 w-11 items-center justify-center rounded-xl text-mirch hover:bg-red-50" aria-label="Remove zone"><Trash2 size={17} /></button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 font-display text-lg font-bold"><MapPin size={20} className="text-sabz" /> Delivery areas (checkout limit)</div>
+        <p className="text-sm text-muted">Customers can only order in active areas. Charge <strong>0</strong> uses the zone charge; minimum order <strong>0</strong> uses the global minimum.</p>
+        <div className="flex items-center justify-between"><h3 className="font-bold">Areas</h3><button type="button" onClick={() => setAreas((p) => [...p, { ...emptyArea }])} className="btn-outline !py-2 text-sm"><Plus size={15} /> Add area</button></div>
+        {areas.length === 0 && <p className="text-sm text-amber-700">No areas configured. Every delivery address will be accepted.</p>}
+        <div className="space-y-3">
+          {areas.map((a, i) => (
+            <div key={a._id || `new-area-${i}`} className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-2 lg:grid-cols-7">
+              <input className="input" placeholder="Area name" value={a.name} onChange={(e) => setArea(i, 'name', e.target.value)} />
+              <input className="input" placeholder="City" value={a.city} onChange={(e) => setArea(i, 'city', e.target.value)} />
+              <select className="input" value={a.zoneId || ''} onChange={(e) => setArea(i, 'zoneId', e.target.value)} aria-label="Zone">
+                <option value="">No zone / flat</option>
+                {zones.filter((z) => z.name).map((z) => <option key={z._id || z.name} value={z._id || ''}>{z.name}</option>)}
+              </select>
+              <input className="input" type="number" min="0" placeholder="Charge override" value={a.charge} onChange={(e) => setArea(i, 'charge', Number(e.target.value || 0))} />
+              <input className="input" type="number" min="0" placeholder="Minimum order" value={a.minOrder} onChange={(e) => setArea(i, 'minOrder', Number(e.target.value || 0))} />
+              <label className="flex items-center justify-center gap-1 text-xs font-semibold"><input type="checkbox" checked={!!a.isActive} onChange={(e) => setArea(i, 'isActive', e.target.checked)} className="accent-sabz" /> Active</label>
+              <button type="button" onClick={() => setAreas((p) => p.filter((_, idx) => idx !== i))} className="flex h-11 w-11 items-center justify-center rounded-xl text-mirch hover:bg-red-50" aria-label="Remove area"><Trash2 size={17} /></button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 font-display text-lg font-bold"><Mail size={20} className="text-sabz" /> Notifications & integrations</div>
+        <div><label className="label">Order alert email list (comma separated)</label><input className="input" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="admin@ghartak.pk, manager@ghartak.pk" /></div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-line p-4"><div className="flex items-center gap-2 font-bold text-sm"><Cloud size={17} /> Cloudinary</div><div className={`mt-1 flex items-center gap-1 text-sm ${settings.cloudinaryConfigured ? 'text-sabz' : 'text-mirch'}`}>{settings.cloudinaryConfigured ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{settings.cloudinaryConfigured ? 'Configured' : 'Not configured'}</div></div>
+          <div className="rounded-xl border border-line p-4"><div className="flex items-center gap-2 font-bold text-sm"><Mail size={17} /> SMTP</div><div className={`mt-1 flex items-center gap-1 text-sm ${smtp?.ok ? 'text-sabz' : 'text-mirch'}`}>{smtp?.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{smtp?.message || 'Not configured'}</div></div>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2"><input className="input flex-1" type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="recipient@example.com" /><button type="button" onClick={testEmail} disabled={testing || !testTo} className="btn-outline !py-2.5"><Send size={16} /> {testing ? 'Sending...' : 'Send test email'}</button></div>
+      </section>
+
+      <button type="submit" disabled={saving} className="btn-primary"><Save size={17} /> {saving ? 'Saving...' : 'Save settings'}</button>
+    </form>
+  );
+}

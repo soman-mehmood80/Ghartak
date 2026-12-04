@@ -1,0 +1,23 @@
+# Dependencies and build artifacts
+node_modules/
+.dart_tool/
+.packages
+.pub-cache/
+build/
+*.class
+*.log
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Coverage / test output
+coverage/
+test-results/
