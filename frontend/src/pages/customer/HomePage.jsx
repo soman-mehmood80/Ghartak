@@ -49,6 +49,8 @@ export default function HomePage() {
 
   const whatsapp = settings?.storeWhatsApp || '923000000000';
   const phone = settings?.storePhone || '+923000000000';
+  const rateBoard = (featured.length ? featured : mostOrdered).slice(0, 6);
+  const bestRates = (featured.length ? featured : mostOrdered).slice(0, 4);
 
   return (
     <div>
@@ -93,7 +95,9 @@ export default function HomePage() {
                 <span className="text-xs text-white/60">Today&apos;s featured prices</span>
               </div>
               <div className="mt-4 space-y-3">
-                {(featured.length ? featured : Array.from({ length: 5 })).slice(0, 6).map((p, idx) => (
+                {!loading && !rateBoard.length ? (
+                  <p className="text-sm text-white/60">Today&apos;s rates are being updated. Check back shortly.</p>
+                ) : (loading && !rateBoard.length ? Array.from({ length: 5 }) : rateBoard).map((p, idx) => (
                   <div key={p?._id || idx} className="flex items-center justify-between gap-4 text-sm">
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-white/95">{p?.name || <span className="inline-block h-4 w-40 rounded bg-white/10 animate-pulse" />}</div>
@@ -152,7 +156,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {loading ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />) : featured.slice(0, 4).map((p) => <ProductCard key={p._id} product={p} />)}
+          {loading ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />) : bestRates.map((p) => <ProductCard key={p._id} product={p} />)}
         </div>
       </section>
 

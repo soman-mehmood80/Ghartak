@@ -242,6 +242,12 @@ exports.quickUpdate = asyncHandler(async (req, res) => {
   if (req.body.stock !== undefined) product.stock = Math.max(0, Math.floor(toNum(req.body.stock, product.stock)));
   if (req.body.isActive !== undefined) product.isActive = parseBool(req.body.isActive, product.isActive);
   if (req.body.isFeatured !== undefined) product.isFeatured = parseBool(req.body.isFeatured, product.isFeatured);
+  // "Aaj ka Rate" editing: admins can update today's bazaar and wholesale prices
+  // directly from the rate board without opening the full product form.
+  if (req.body.marketPrice !== undefined) product.marketPrice = toNum(req.body.marketPrice, product.marketPrice);
+  if (req.body.price !== undefined) product.price = toNum(req.body.price, product.price);
+  if (product.marketPrice < 0 || product.price < 0) throw AppError.badRequest('Prices cannot be negative.');
+  if (product.price > product.marketPrice) throw AppError.badRequest('Wholesale price cannot be higher than bazaar price.');
   await product.save();
   return success(res, shapeProduct(product), 'Product updated.');
 });

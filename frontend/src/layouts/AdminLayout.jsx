@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Package, ShoppingBag, FolderTree, Users, Truck, Settings, LogOut, Store, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingBag, FolderTree, Users, Truck, Settings, LogOut, Store, Menu, X, BadgePercent } from 'lucide-react';
 import { useState } from 'react';
 import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +8,7 @@ const nav = [
   { to: '/admin', end: true, icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/admin/orders', icon: ShoppingBag, label: 'Orders' },
   { to: '/admin/products', icon: Package, label: 'Products' },
+  { to: '/admin/rates', icon: BadgePercent, label: 'Aaj ka Rate' },
   { to: '/admin/categories', icon: FolderTree, label: 'Categories' },
   { to: '/admin/customers', icon: Users, label: 'Customers' },
   { to: '/admin/riders', icon: Truck, label: 'Riders' },
