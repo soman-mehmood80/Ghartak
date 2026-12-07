@@ -138,6 +138,7 @@ export default function AdminOrderDetail() {
               <label className="label mt-3">Note / reason</label>
               <textarea className="input min-h-[90px]" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note for the customer (optional)" />
               <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="accent-sabz" /><Mail size={15} /> Email the customer about this update</label>
+              <p className="mt-1 text-xs text-muted">Admin order alerts are always sent to the order alert email list.</p>
               <button disabled={busy || status === order.status} onClick={() => updateStatus(status)} className="btn-primary w-full mt-4">Update status</button>
             </section>
 

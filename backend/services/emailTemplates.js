@@ -74,6 +74,12 @@ function addressBlock(order) {
   </div>`;
 }
 
+function deliveryDirectionsUrl(order) {
+  const location = order?.shippingAddress?.location;
+  if (location?.lat == null || location?.lng == null) return '';
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${location.lat},${location.lng}`)}`;
+}
+
 function orderPlacedCustomer({ order, storeName }) {
   const body = `
     <h2 style="margin:0 0 8px;color:#17301F;">Order confirmed</h2>
@@ -184,6 +190,54 @@ function customerCancelledAdmin({ order, storeName }) {
   return { subject: `Customer cancelled ${order.orderNumber}`, html: layout({ title: 'Order cancelled', preheader: `${order.orderNumber} cancelled`, body, storeName }) };
 }
 
+function orderStatusAdmin({ order, status, note = '', storeName, adminUrl = '' }) {
+  const label = STATUS_LABELS[status] || status;
+  const rider = order.rider && typeof order.rider === 'object' ? order.rider : null;
+  const directions = deliveryDirectionsUrl(order);
+  const body = `
+    <h2 style="margin:0 0 8px;color:#17301F;">Order ${escapeHtml(label)}</h2>
+    <p style="margin:0 0 16px;color:#5C6B61;">Order <strong>${escapeHtml(order.orderNumber)}</strong> is now <strong>${escapeHtml(label)}</strong>.</p>
+    <div style="background:#FFF8E1;border:1px solid #F2B705;border-radius:12px;padding:14px;margin-bottom:16px;font-size:14px;line-height:1.8;">
+      <div><span style="color:#5C6B61;">Customer:</span> <strong>${escapeHtml(order.customerSnapshot?.name || '')}</strong> · ${escapeHtml(order.customerSnapshot?.phone || '')}</div>
+      <div><span style="color:#5C6B61;">Total / payment:</span> <strong>${formatPKR(order.totalAmount)}</strong> · ${order.paymentStatus === 'paid' ? 'Paid' : 'Cash on Delivery'}</div>
+      ${rider ? `<div><span style="color:#5C6B61;">Rider:</span> <strong>${escapeHtml(rider.name || '')}</strong>${rider.phone ? ` · ${escapeHtml(rider.phone)}` : ''}</div>` : ''}
+    </div>
+    ${note ? `<div style="background:#F6F8F4;border-radius:12px;padding:14px;margin-bottom:16px;font-size:14px;"><strong>Update:</strong> ${escapeHtml(note)}</div>` : ''}
+    ${itemsTable(order)}
+    <h3 style="margin:20px 0 8px;font-size:15px;">Delivery address</h3>
+    ${addressBlock(order)}
+    ${directions ? `<p style="margin-top:20px;">${button('Open delivery pin', directions)}</p>` : ''}
+    ${adminUrl ? `<p style="margin-top:12px;">${button('View order in admin', adminUrl)}</p>` : ''}`;
+  return {
+    subject: `Order ${order.orderNumber} ${label.toLowerCase()} - ${formatPKR(order.totalAmount)}`,
+    html: layout({ title: `Order ${label}`, preheader: `Order ${order.orderNumber} is ${label}`, body, storeName }),
+  };
+}
+
+function riderAssigned({ order, rider, storeName, adminUrl = '' }) {
+  const r = rider || {};
+  const directions = deliveryDirectionsUrl(order);
+  const body = `
+    <h2 style="margin:0 0 8px;color:#17301F;">You have been selected for a delivery</h2>
+    <p style="margin:0 0 16px;color:#5C6B61;line-height:1.7;">Assalam-o-Alaikum ${escapeHtml(r.name || 'Rider')}, you are now the delivery rider for order <strong>${escapeHtml(order.orderNumber)}</strong>.</p>
+    <div style="background:#E8F3EC;border-radius:12px;padding:14px;margin-bottom:16px;font-size:14px;line-height:1.8;">
+      <div><span style="color:#5C6B61;">Order:</span> <strong>${escapeHtml(order.orderNumber)}</strong> · ${escapeHtml(STATUS_LABELS[order.status] || order.status)}</div>
+      <div><span style="color:#5C6B61;">Customer:</span> <strong>${escapeHtml(order.shippingAddress?.fullName || order.customerSnapshot?.name || '')}</strong></div>
+      <div><span style="color:#5C6B61;">Phone:</span> <strong>${escapeHtml(order.shippingAddress?.phone || order.customerSnapshot?.phone || '')}</strong></div>
+      <div><span style="color:#5C6B61;">Collect (COD):</span> <strong style="color:#0E6B3B;">${formatPKR(order.totalAmount)}</strong></div>
+    </div>
+    <h3 style="margin:20px 0 8px;font-size:15px;">Delivery address</h3>
+    ${addressBlock(order)}
+    ${order.note ? `<p style="margin:14px 0 0;font-size:14px;"><strong>Customer note:</strong> ${escapeHtml(order.note)}</p>` : ''}
+    ${directions ? `<p style="margin-top:20px;">${button('Open directions to customer', directions)}</p>` : ''}
+    <p style="margin:20px 0 0;font-size:14px;color:#5C6B61;line-height:1.7;">Please contact the customer before arriving. In the rider dashboard, tap <strong>Start delivery</strong> when you leave and <strong>Mark delivered</strong> after handover.</p>
+    ${adminUrl ? `<p style="margin-top:12px;">${button('View order in admin', adminUrl)}</p>` : ''}`;
+  return {
+    subject: `${storeName}: You are assigned to order ${order.orderNumber}`,
+    html: layout({ title: 'New delivery assigned', preheader: `Order ${order.orderNumber} assigned to you`, body, storeName }),
+  };
+}
+
 function welcomeEmail({ user, storeName }) {
   const body = `<h2 style="margin:0 0 8px;">Welcome to ${escapeHtml(storeName)}</h2>
     <p style="color:#5C6B61;line-height:1.7;">Hi ${escapeHtml(user.name || 'there')}, your account is ready. You can now order wholesale grocery essentials at bazaar-beating rates, delivered to your home.</p>
@@ -212,6 +266,8 @@ module.exports = {
   orderDeliveredCustomer,
   riderDeliveredAdmin,
   customerCancelledAdmin,
+  orderStatusAdmin,
+  riderAssigned,
   welcomeEmail,
   passwordResetEmail,
   testEmail,

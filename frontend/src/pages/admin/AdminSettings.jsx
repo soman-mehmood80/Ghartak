@@ -31,7 +31,7 @@ export default function AdminSettings() {
       setAreas(data.data.deliveryAreas || []);
       setEmails((data.data.orderAlertEmails || []).join(', '));
       setSmtp(smtpRes.data.data);
-      setTestTo(data.data.storeEmail || '');
+      setTestTo((data.data.orderAlertEmails || [])[0] || data.data.storeEmail || '');
     } catch (e) { setError(getErrorMessage(e)); }
     finally { setLoading(false); }
   };
@@ -134,7 +134,11 @@ export default function AdminSettings() {
 
       <section className="card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 font-display text-lg font-bold"><Mail size={20} className="text-sabz" /> Notifications & integrations</div>
-        <div><label className="label">Order alert email list (comma separated)</label><input className="input" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="admin@ghartak.pk, manager@ghartak.pk" /></div>
+        <div>
+          <label className="label">Order alert email list (comma separated)</label>
+          <input className="input" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="you@gmail.com, manager@gmail.com" />
+          <p className="mt-1 text-xs text-muted">Every new order and status change is emailed here. The selected rider also gets an assignment email when you assign them.</p>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-line p-4"><div className="flex items-center gap-2 font-bold text-sm"><Cloud size={17} /> Cloudinary</div><div className={`mt-1 flex items-center gap-1 text-sm ${settings.cloudinaryConfigured ? 'text-sabz' : 'text-mirch'}`}>{settings.cloudinaryConfigured ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{settings.cloudinaryConfigured ? 'Configured' : 'Not configured'}</div></div>
           <div className="rounded-xl border border-line p-4"><div className="flex items-center gap-2 font-bold text-sm"><Mail size={17} /> SMTP</div><div className={`mt-1 flex items-center gap-1 text-sm ${smtp?.ok ? 'text-sabz' : 'text-mirch'}`}>{smtp?.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{smtp?.message || 'Not configured'}</div></div>

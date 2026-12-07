@@ -10,7 +10,7 @@ const AppError = require('../utils/AppError');
 const { success, created } = require('../utils/apiResponse');
 const { makeOrderNumber } = require('../utils/orderNumber');
 const { sanitizeLocation } = require('../utils/geo');
-const { sendOrderPlaced, sendStatusUpdate, sendRiderDeliveredAdmin, sendCustomerCancelled } = require('../services/notificationService');
+const { sendOrderPlaced, sendStatusUpdate, sendRiderDeliveredAdmin, sendRiderAssigned, sendCustomerCancelled } = require('../services/notificationService');
 
 const STATUS_FLOW = ['placed', 'confirmed', 'packed', 'out_for_delivery', 'delivered'];
 const STATUS_TS = {
@@ -267,7 +267,8 @@ exports.create = asyncHandler(async (req, res) => {
     await req.user.save({ validateBeforeSave: false }).catch(() => {});
   }
 
-  sendOrderPlaced(order).catch((e) => console.error('[notify] order placed failed', e.message));
+  // Await notifications so Vercel/serverless does not freeze before SMTP finishes.
+  await sendOrderPlaced(order).catch((e) => console.error('[notify] order placed failed', e.message));
   return created(res, order, 'Order placed successfully.');
 });
 
@@ -297,8 +298,10 @@ exports.cancelMyOrder = asyncHandler(async (req, res) => {
   order.statusHistory.push({ status: 'cancelled', note: reason, changedBy: req.user._id });
   await restoreStock(order);
   await order.save();
-  sendCustomerCancelled(order).catch(() => {});
-  sendStatusUpdate(order, 'cancelled', reason).catch(() => {});
+  await Promise.allSettled([
+    sendCustomerCancelled(order),
+    sendStatusUpdate(order, 'cancelled', reason, { admin: false }),
+  ]);
   return success(res, order, 'Order cancelled.');
 });
 
@@ -357,7 +360,10 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   order.statusHistory.push({ status: nextStatus, note, changedBy: req.user._id });
   await order.save();
 
-  if (notifyCustomer) sendStatusUpdate(order, nextStatus, note).catch(() => {});
+  // The admin alert list always hears about status changes; the customer email is optional.
+  await sendStatusUpdate(order, nextStatus, note, { customer: notifyCustomer, admin: true }).catch((e) => {
+    console.error('[notify] admin status update failed', e.message);
+  });
   return success(res, order, `Order marked as ${nextStatus.replace(/_/g, ' ')}.`);
 });
 
@@ -380,7 +386,7 @@ exports.adminAssignRider = asyncHandler(async (req, res) => {
   let rider = null;
   if (riderId) {
     if (!mongoose.isValidObjectId(riderId)) throw AppError.badRequest('Invalid rider.');
-    rider = await User.findOne({ _id: riderId, role: 'rider' }).select('name');
+    rider = await User.findOne({ _id: riderId, role: 'rider' }).select('name email phone');
     if (!rider) throw AppError.badRequest('Rider not found.');
   }
   const previous = order.rider ? String(order.rider) : '';
@@ -389,6 +395,14 @@ exports.adminAssignRider = asyncHandler(async (req, res) => {
   order.rider = rider ? rider._id : null;
   order.statusHistory.push({ status: order.status, note: rider ? `Rider assigned: ${rider.name}` : 'Rider unassigned', changedBy: req.user._id });
   await order.save();
+
+  // Notify the selected rider so they know a new order is waiting for them.
+  if (rider) {
+    await sendRiderAssigned(order, rider).catch((e) => {
+      console.error('[notify] rider assignment email failed', e.message);
+    });
+  }
+
   return success(res, order, rider ? `Rider ${rider.name} assigned.` : 'Rider unassigned.');
 });
 
@@ -414,9 +428,13 @@ exports.riderUpdateStatus = asyncHandler(async (req, res) => {
   order.statusHistory.push({ status: nextStatus, note: note || `Updated by rider ${req.user.name}`, changedBy: req.user._id });
   await order.save();
 
-  sendStatusUpdate(order, nextStatus, note).catch(() => {});
+  // Out-for-delivery goes to both customer and admin. Delivered uses the richer
+  // rider-delivered admin email below, so avoid sending the generic admin one twice.
+  await sendStatusUpdate(order, nextStatus, note, { admin: nextStatus !== 'delivered' }).catch((e) => {
+    console.error('[notify] rider status update failed', e.message);
+  });
   if (nextStatus === 'delivered') {
-    sendRiderDeliveredAdmin(order, req.user).catch((e) => console.error('[notify] rider delivered admin email failed', e.message));
+    await sendRiderDeliveredAdmin(order, req.user).catch((e) => console.error('[notify] rider delivered admin email failed', e.message));
   }
   return success(res, order, `Order marked as ${nextStatus.replace(/_/g, ' ')}.`);
 });

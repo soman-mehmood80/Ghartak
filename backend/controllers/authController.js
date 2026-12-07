@@ -35,9 +35,9 @@ exports.register = asyncHandler(async (req, res) => {
   const settings = await Settings.getSingleton().catch(() => null);
   const storeName = settings?.storeName || process.env.STORE_NAME || 'Ghar Tak';
 
-  // Fire-and-forget welcome email; never block registration.
+  // Await so serverless hosts do not freeze before the welcome email is sent.
   const welcome = welcomeEmail({ user, storeName });
-  sendMail({ to: user.email, subject: welcome.subject, html: welcome.html }).catch(() => {});
+  await sendMail({ to: user.email, subject: welcome.subject, html: welcome.html }).catch(() => {});
 
   return created(res, { token, user: sanitizeUser(user) }, 'Account created successfully.');
 });
