@@ -39,7 +39,7 @@ export default function AdminCustomers() {
 
       {loading ? <PageLoader /> : !customers.length ? <EmptyState icon={Search} title="No customers found" description="Registered customers will appear here." /> : (
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-sabz-50/70 text-xs uppercase tracking-wider text-muted"><tr><th className="px-5 py-3">Customer</th><th className="px-5 py-3">Joined</th><th className="px-5 py-3">Orders</th><th className="px-5 py-3">Delivered value</th><th className="px-5 py-3">Role</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Actions</th></tr></thead>
               <tbody className="divide-y divide-line">
@@ -57,7 +57,35 @@ export default function AdminCustomers() {
               </tbody>
             </table>
           </div>
-          {meta.pages > 1 && <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm"><button className="btn-outline !py-2" disabled={meta.page <= 1} onClick={() => setMeta((p) => ({ ...p, page: p.page - 1 }))}><ChevronLeft size={16} /> Previous</button><span className="text-muted">Page {meta.page} of {meta.pages}</span><button className="btn-outline !py-2" disabled={meta.page >= meta.pages} onClick={() => setMeta((p) => ({ ...p, page: p.page + 1 }))}>Next <ChevronRight size={16} /></button></div>}
+
+          <div className="divide-y divide-line md:hidden">
+            {customers.map((u) => (
+              <div key={u.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-ink">{u.name}</div>
+                    <div className="truncate text-xs text-muted">{u.email}</div>
+                    <div className="text-xs text-muted">{u.phone || 'No phone'} • Joined {formatDate(u.createdAt)}</div>
+                  </div>
+                  <span className={`badge shrink-0 ${u.isBlocked ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>{u.isBlocked ? 'Blocked' : 'Active'}</span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sabz-50/50 px-3 py-2 text-sm">
+                  <span className="text-muted">{u.orderCount} orders</span>
+                  <span className="font-bold text-sabz">{formatPKR(u.deliveredValue)}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select className="input !w-auto flex-1 !py-2 text-xs" value={u.role} onChange={(e) => patch(u.id, { role: e.target.value }, 'Role updated')}>
+                    <option value="customer">Customer</option><option value="admin">Admin</option><option value="rider">Rider</option>
+                  </select>
+                  <button onClick={() => patch(u.id, {}, u.isBlocked ? 'Customer unblocked' : 'Customer blocked')} className={`btn-outline !py-2 text-sm ${u.isBlocked ? 'text-sabz' : 'text-mirch'}`}>
+                    {u.isBlocked ? <ShieldCheck size={15} /> : <ShieldBan size={15} />}{u.isBlocked ? 'Unblock' : 'Block'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {meta.pages > 1 && <div className="flex flex-col items-center gap-2 border-t border-line px-4 py-3 text-sm sm:flex-row sm:justify-between"><button className="btn-outline !py-2" disabled={meta.page <= 1} onClick={() => setMeta((p) => ({ ...p, page: p.page - 1 }))}><ChevronLeft size={16} /> Previous</button><span className="text-muted">Page {meta.page} of {meta.pages}</span><button className="btn-outline !py-2" disabled={meta.page >= meta.pages} onClick={() => setMeta((p) => ({ ...p, page: p.page + 1 }))}>Next <ChevronRight size={16} /></button></div>}
         </div>
       )}
     </div>

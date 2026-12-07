@@ -26,14 +26,14 @@ export default function ProductCard({ product }) {
         {outOfStock && <div className="absolute inset-0 bg-white/60 flex items-center justify-center"><span className="badge bg-ink/80 text-white px-4 py-2 text-sm">Out of stock</span></div>}
       </Link>
 
-      <div className="flex flex-1 flex-col p-4">
-        <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-muted">{product.unit || product.category?.name || 'Grocery'}</p>
-        <Link to={`/product/${product.slug || product._id}`} className="mt-1 font-display text-base font-bold leading-snug text-ink hover:text-sabz line-clamp-2">{product.name}</Link>
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted sm:text-[11px] sm:tracking-[0.15em]">{product.unit || product.category?.name || 'Grocery'}</p>
+        <Link to={`/product/${product.slug || product._id}`} className="mt-1 font-display text-sm font-bold leading-snug text-ink hover:text-sabz line-clamp-2 sm:text-base">{product.name}</Link>
 
         <div className="mt-auto pt-3">
-          <div className="flex items-baseline gap-2">
-            <span className="font-display text-xl font-extrabold text-sabz">{formatPKR(product.price)}</span>
-            {savings > 0 && <span className="text-sm text-muted line-through">{formatPKR(product.marketPrice)}</span>}
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="font-display text-lg font-extrabold text-sabz sm:text-xl">{formatPKR(product.price)}</span>
+            {savings > 0 && <span className="text-xs text-muted line-through sm:text-sm">{formatPKR(product.marketPrice)}</span>}
           </div>
           {savings > 0 && <p className="text-xs font-semibold text-mirch mt-0.5">You save {formatPKR(savings)}</p>}
 
@@ -41,9 +41,9 @@ export default function ProductCard({ product }) {
             type="button"
             disabled={outOfStock}
             onClick={() => addItem(product, 1)}
-            className="mt-3 btn-primary w-full !py-2.5 text-sm"
+            className="mt-3 btn-primary w-full !px-2 !py-2.5 text-xs sm:!px-4 sm:text-sm"
           >
-            <ShoppingCart size={16} /> {outOfStock ? 'Out of stock' : 'Add to cart'}
+            <ShoppingCart size={15} /> {outOfStock ? 'Out of stock' : 'Add to cart'}
           </button>
         </div>
       </div>

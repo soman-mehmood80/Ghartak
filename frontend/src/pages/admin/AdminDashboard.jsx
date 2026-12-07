@@ -63,17 +63,17 @@ export default function AdminDashboard() {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
           <div>
             <div className="flex items-center gap-2 text-haldi text-sm font-semibold"><Wallet size={18} /> Delivery income earned</div>
-            <div className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight mt-2">{formatPKR(s.totalDeliveryIncome || 0)}</div>
+            <div className="mt-2 break-words font-display text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl">{formatPKR(s.totalDeliveryIncome || 0)}</div>
             <p className="text-white/65 mt-2">From {s.deliveredOrders || 0} delivered COD orders. Goods are sold at wholesale rates.</p>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-white/10 px-4 py-3"><div className="text-xs text-white/60">This month</div><div className="font-display text-xl font-bold text-haldi">{formatPKR(s.monthDeliveryIncome || 0)}</div></div>
-            <div className="rounded-2xl bg-white/10 px-4 py-3"><div className="text-xs text-white/60">Awaiting delivery</div><div className="font-display text-xl font-bold">{formatPKR(s.awaitingDeliveryIncome || 0)}</div><div className="text-[11px] text-white/50">{s.awaitingDeliveryCount || 0} orders</div></div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+            <div className="rounded-2xl bg-white/10 px-4 py-3"><div className="text-xs text-white/60">This month</div><div className="font-display text-lg font-bold text-haldi sm:text-xl">{formatPKR(s.monthDeliveryIncome || 0)}</div></div>
+            <div className="rounded-2xl bg-white/10 px-4 py-3"><div className="text-xs text-white/60">Awaiting delivery</div><div className="font-display text-lg font-bold sm:text-xl">{formatPKR(s.awaitingDeliveryIncome || 0)}</div><div className="text-[11px] text-white/50">{s.awaitingDeliveryCount || 0} orders</div></div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <StatCard icon={ShoppingBag} label="Orders today" value={s.ordersToday || 0} tone="blue" />
         <StatCard icon={Clock} label="New to confirm" value={s.newOrders || 0} tone="haldi" />
         <StatCard icon={Users} label="Customers" value={s.customers || 0} />
@@ -123,7 +123,7 @@ export default function AdminDashboard() {
             {(data.latestOrders || []).map((o) => (
               <Link key={o._id} to={`/admin/orders/${o._id}`} className="flex items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 hover:bg-sabz-50/40">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2"><span className="font-semibold text-sm">{o.orderNumber}</span><StatusBadge status={o.status} /></div>
+                  <div className="flex flex-wrap items-center gap-2"><span className="font-semibold text-sm">{o.orderNumber}</span><StatusBadge status={o.status} /></div>
                   <div className="text-xs text-muted mt-0.5">{o.customerSnapshot?.name} • {formatDate(o.createdAt)}</div>
                 </div>
                 <div className="text-right shrink-0"><div className="font-bold text-sm">{formatPKR(o.totalAmount)}</div><div className="text-[11px] text-sabz">Delivery {formatPKR(o.deliveryCharge)}</div></div>

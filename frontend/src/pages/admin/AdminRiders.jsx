@@ -71,7 +71,7 @@ export default function AdminRiders() {
 
       {loading ? <PageLoader /> : !riders.length ? <EmptyState icon={Truck} title="No riders yet" description="Create a rider account above, then assign it to orders." /> : (
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-sabz-50/70 text-xs uppercase tracking-wider text-muted"><tr><th className="px-5 py-3">Rider</th><th className="px-5 py-3">Phone</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Actions</th></tr></thead>
               <tbody className="divide-y divide-line">
@@ -85,6 +85,25 @@ export default function AdminRiders() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="divide-y divide-line md:hidden">
+            {riders.map((r) => (
+              <div key={r._id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-ink">{r.name}</div>
+                    <div className="flex items-center gap-1 truncate text-xs text-muted"><Mail size={12} /> {r.email}</div>
+                    <div className="flex items-center gap-1 text-xs text-muted"><Phone size={12} /> {r.phone || 'No phone'}</div>
+                  </div>
+                  <span className={`badge shrink-0 ${r.isBlocked ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>{r.isBlocked ? 'Blocked' : 'Active'}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => toggleBlock(r)} className={`btn-outline !py-2 text-sm ${r.isBlocked ? 'text-sabz' : 'text-mirch'}`}>{r.isBlocked ? <ShieldCheck size={15} /> : <ShieldBan size={15} />}{r.isBlocked ? 'Unblock' : 'Block'}</button>
+                  <button onClick={() => remove(r)} className="btn-ghost !py-2 text-sm text-mirch"><Trash2 size={15} /> Remove</button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

@@ -23,7 +23,7 @@ export default function InstallBanner() {
     setDismissed(true);
     try {
       window.localStorage.setItem(DISMISS_KEY, '1');
-    } catch {}
+    } catch { /* storage may be blocked */ }
   };
 
   const message = isIos && isSafari

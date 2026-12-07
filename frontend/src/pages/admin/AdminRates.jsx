@@ -203,7 +203,7 @@ export default function AdminRates() {
       )}
 
       {meta.pages > 1 && (
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex flex-col items-center gap-2 text-sm sm:flex-row sm:justify-between">
           <button type="button" className="btn-outline !py-2" disabled={meta.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}>
             <ChevronLeft size={16} /> Previous
           </button>

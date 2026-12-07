@@ -52,7 +52,7 @@ export default function AppLayout() {
       {/* Top bar */}
       <div className="bg-sabz-dark text-white text-xs safe-top">
         <div className="container-app flex items-center justify-between gap-3 py-2">
-          <div className="flex items-center gap-2 text-white/85"><MapPin size={14} /><span>Wholesale groceries, delivered in Pakistan</span></div>
+          <div className="flex items-center gap-2 text-white/85 min-w-0"><MapPin size={14} className="shrink-0" /><span className="truncate">Wholesale groceries, delivered in Pakistan</span></div>
           <div className="hidden sm:flex items-center gap-4 text-white/85">
             <a href="tel:+923000000000" className="inline-flex items-center gap-1.5 hover:text-haldi"><Phone size={14} />Call us</a>
             <a href="https://wa.me/923000000000" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-haldi"><MessageCircle size={14} />WhatsApp</a>

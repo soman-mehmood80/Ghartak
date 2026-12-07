@@ -124,11 +124,11 @@ export default function RiderPage() {
             return (
               <article key={order._id} className="card p-5 space-y-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-lg font-bold">{order.orderNumber}</h2><StatusBadge status={order.status} /></div>
                     <p className="text-xs text-muted mt-1">Placed {formatDateTime(order.createdAt)}</p>
                   </div>
-                  <div className="text-right"><div className="text-xs text-muted">Collect</div><div className="font-display text-xl font-extrabold text-sabz">{formatPKR(order.totalAmount)}</div></div>
+                  <div className="shrink-0 text-right"><div className="text-xs text-muted">Collect</div><div className="font-display text-lg font-extrabold text-sabz sm:text-xl">{formatPKR(order.totalAmount)}</div></div>
                 </div>
 
                 <div className="rounded-xl bg-sabz-50/70 p-4 text-sm space-y-2">

@@ -77,7 +77,7 @@ export default function OrderDetailPage() {
           <div className="flex flex-wrap items-center gap-2"><h1 className="font-display text-3xl font-extrabold">{order.orderNumber}</h1><StatusBadge status={order.status} /></div>
           <p className="text-sm text-muted mt-1">Placed {formatDateTime(order.createdAt)} • Cash on Delivery</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <button onClick={reorder} className="btn-outline !py-2.5 text-sm"><RefreshCcw size={16} /> Order again</button>
           {['placed', 'confirmed'].includes(order.status) && <button onClick={cancelOrder} disabled={canceling} className="btn-danger !py-2.5 text-sm"><XCircle size={16} /> {canceling ? 'Cancelling...' : 'Cancel order'}</button>}
         </div>

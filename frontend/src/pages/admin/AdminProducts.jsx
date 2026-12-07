@@ -60,7 +60,7 @@ export default function AdminProducts() {
         <EmptyState icon={Search} title="No products found" description="Add a product or change the filters." action={<Link to="/admin/products/new" className="btn-primary">Add product</Link>} />
       ) : (
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full min-w-[1000px] text-left text-sm">
               <thead className="bg-sabz-50/70 text-xs uppercase tracking-wider text-muted"><tr><th className="px-4 py-3">Product</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Prices</th><th className="px-4 py-3">Stock</th><th className="px-4 py-3">Min/Max</th><th className="px-4 py-3">Visible</th><th className="px-4 py-3">Featured</th><th className="px-4 py-3">Sold</th><th className="px-4 py-3"></th></tr></thead>
               <tbody className="divide-y divide-line">
@@ -80,7 +80,42 @@ export default function AdminProducts() {
               </tbody>
             </table>
           </div>
-          {meta.pages > 1 && <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm"><button className="btn-outline !py-2" disabled={meta.page <= 1} onClick={() => apply({ page: meta.page - 1 })}><ChevronLeft size={16} /> Previous</button><span className="text-muted">Page {meta.page} of {meta.pages} ({meta.total} products)</span><button className="btn-outline !py-2" disabled={meta.page >= meta.pages} onClick={() => apply({ page: meta.page + 1 })}>Next <ChevronRight size={16} /></button></div>}
+
+          <div className="divide-y divide-line md:hidden">
+            {products.map((p) => (
+              <div key={p._id} className="space-y-3 p-4">
+                <div className="flex items-start gap-3">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-sabz-50">
+                    {(p.images?.[0]?.url || p.category?.image?.url) && <img src={p.images?.[0]?.url || p.category?.image?.url} alt="" className="h-full w-full object-cover" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-ink">{p.name}</div>
+                    <div className="text-xs text-muted">{p.brand || p.category?.name || '—'}{p.unit ? ` • ${p.unit}` : ''}</div>
+                    <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                      <span className="font-bold text-sabz">{formatPKR(p.price)}</span>
+                      <span className="text-xs text-muted line-through">{formatPKR(p.marketPrice)}</span>
+                      <span className="text-xs font-semibold text-mirch">Save {formatPKR(p.savings)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs text-muted">
+                  <div className="rounded-lg bg-canvas px-3 py-2">Min / Max <span className="font-semibold text-ink">{p.minQty} / {p.maxQty}</span></div>
+                  <div className="rounded-lg bg-canvas px-3 py-2">Sold <span className="font-semibold text-ink">{p.sold}</span></div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-muted">
+                    Stock
+                    <input type="number" min="0" defaultValue={p.stock} onBlur={(e) => { const v = Number(e.target.value); if (v !== p.stock) quick(p._id, { stock: v }); }} className="input !w-20 !py-1.5 !px-2 text-sm" aria-label={`Stock for ${p.name}`} />
+                  </label>
+                  <button onClick={() => quick(p._id, { isActive: !p.isActive })} className={`rounded-lg p-2 ${p.isActive ? 'bg-sabz text-white' : 'bg-gray-100 text-gray-500'}`} aria-label="Toggle visible">{p.isActive ? <Eye size={16} /> : <EyeOff size={16} />}</button>
+                  <button onClick={() => quick(p._id, { isFeatured: !p.isFeatured })} className={`rounded-lg p-2 ${p.isFeatured ? 'bg-haldi text-ink' : 'bg-gray-100 text-gray-400'}`} aria-label="Toggle featured"><Star size={16} fill={p.isFeatured ? 'currentColor' : 'none'} /></button>
+                  <button onClick={() => navigate(`/admin/products/${p._id}/edit`)} className="ml-auto inline-flex items-center gap-1 text-sm font-bold text-sabz"><Pencil size={15} /> Edit</button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {meta.pages > 1 && <div className="flex flex-col items-center gap-2 border-t border-line px-4 py-3 text-sm sm:flex-row sm:justify-between"><button className="btn-outline !py-2" disabled={meta.page <= 1} onClick={() => apply({ page: meta.page - 1 })}><ChevronLeft size={16} /> Previous</button><span className="text-muted">Page {meta.page} of {meta.pages} ({meta.total} products)</span><button className="btn-outline !py-2" disabled={meta.page >= meta.pages} onClick={() => apply({ page: meta.page + 1 })}>Next <ChevronRight size={16} /></button></div>}
         </div>
       )}
     </div>

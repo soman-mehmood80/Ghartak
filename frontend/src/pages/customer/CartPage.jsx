@@ -24,7 +24,7 @@ export default function CartPage() {
 
   return (
     <div className="container-app py-8">
-      <div className="flex items-center justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-sabz">Cart</p>
           <h1 className="font-display text-3xl font-extrabold">Your cart</h1>
@@ -46,18 +46,18 @@ export default function CartPage() {
             const overStock = !unavailable && item.quantity > item.stock;
             return (
               <div key={item.productId} className={`card p-4 sm:p-5 flex gap-4 ${unavailable ? 'opacity-70' : ''}`}>
-                <Link to={`/product/${item.slug}`} className="h-24 w-24 shrink-0 rounded-xl bg-sabz-50 overflow-hidden">
+                <Link to={`/product/${item.slug}`} className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-xl bg-sabz-50 overflow-hidden">
                   {item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <div className="h-full w-full flex items-center justify-center text-2xl" aria-hidden="true">{item.categoryIcon || ''}</div>}
                 </Link>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <Link to={`/product/${item.slug}`} className="font-display font-bold text-ink hover:text-sabz leading-snug">{item.name}</Link>
                       <div className="text-xs text-muted mt-0.5">{item.unit}</div>
                     </div>
-                    <button onClick={() => removeItem(item.productId)} className="p-2 text-muted hover:text-mirch" aria-label={`Remove ${item.name}`}><Trash2 size={18} /></button>
+                    <button onClick={() => removeItem(item.productId)} className="shrink-0 p-2 text-muted hover:text-mirch" aria-label={`Remove ${item.name}`}><Trash2 size={18} /></button>
                   </div>
-                  <div className="mt-2 flex items-baseline gap-2">
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="font-bold text-sabz">{formatPKR(item.price)}</span>
                     {item.marketPrice > item.price && <span className="text-sm text-muted line-through">{formatPKR(item.marketPrice)}</span>}
                   </div>
@@ -73,7 +73,7 @@ export default function CartPage() {
           })}
         </div>
 
-        <aside className="card p-5 h-fit sticky top-24">
+        <aside className="card p-5 h-fit lg:sticky lg:top-24">
           <h2 className="font-display text-lg font-bold mb-4">Order summary</h2>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-muted">Items total</span><span className="font-semibold">{formatPKR(itemsTotal)}</span></div>

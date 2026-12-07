@@ -319,7 +319,7 @@ export default function CheckoutPage() {
           </section>
         </div>
 
-        <aside className="card p-5 h-fit sticky top-24">
+        <aside className="card p-5 h-fit lg:sticky lg:top-24">
           <h2 className="font-display text-lg font-bold mb-4">Order summary</h2>
           <div className="space-y-3 max-h-64 overflow-auto pr-1">
             {items.map((i) => (

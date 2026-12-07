@@ -44,13 +44,13 @@ export default function ProductPage() {
 
   return (
     <div className="container-app py-8">
-      <nav className="flex items-center gap-2 text-sm text-muted mb-6 overflow-x-auto">
+      <nav className="flex items-center gap-2 text-sm text-muted mb-6 overflow-x-auto whitespace-nowrap">
         <Link to="/" className="hover:text-sabz">Home</Link><ChevronRight size={14} />
         <Link to="/shop" className="hover:text-sabz">Shop</Link><ChevronRight size={14} />
         <span className="text-ink font-medium truncate">{product.name}</span>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid gap-8 md:grid-cols-2 md:gap-10">
         <div>
           <div className="card overflow-hidden aspect-square bg-sabz-50">
             {images[activeImg]?.url ? (
@@ -96,7 +96,7 @@ export default function ProductPage() {
               </div>
               <QuantityStepper value={qty} min={product.minQty || 1} max={Math.min(product.maxQty || 50, product.stock || 50)} onChange={setQty} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button onClick={handleAdd} disabled={outOfStock} className="btn-outline"><ShoppingCart size={18} /> Add to cart</button>
               <button onClick={handleBuy} disabled={outOfStock} className="btn-primary"><Zap size={18} /> Buy now</button>
             </div>
@@ -112,7 +112,7 @@ export default function ProductPage() {
       {product.related?.length > 0 && (
         <section className="mt-14">
           <h2 className="font-display text-2xl font-extrabold mb-5">Related products</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {product.related.map((p) => <ProductCard key={p._id} product={p} />)}
           </div>
         </section>

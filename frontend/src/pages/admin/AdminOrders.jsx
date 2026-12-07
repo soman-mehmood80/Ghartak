@@ -68,7 +68,7 @@ export default function AdminOrders() {
         <EmptyState icon={Search} title="No orders found" description="Try another status tab or search term." />
       ) : (
         <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-sabz-50/70 text-xs uppercase tracking-wider text-muted">
                 <tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Customer</th><th className="px-5 py-3">Date</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Delivery</th><th className="px-5 py-3">Total</th><th className="px-5 py-3">Payment</th><th className="px-5 py-3"></th></tr>
@@ -89,8 +89,30 @@ export default function AdminOrders() {
               </tbody>
             </table>
           </div>
+
+          <div className="divide-y divide-line md:hidden">
+            {orders.map((o) => (
+              <Link key={o._id} to={`/admin/orders/${o._id}`} className="block p-4 active:bg-sabz-50/60">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2"><span className="font-display font-bold text-sabz">{o.orderNumber}</span><StatusBadge status={o.status} /></div>
+                    <div className="mt-1 truncate text-sm font-semibold text-ink">{o.customerSnapshot?.name}</div>
+                    <div className="truncate text-xs text-muted">{o.customerSnapshot?.phone || o.customerSnapshot?.email}</div>
+                    <div className="mt-1 text-xs text-muted">{formatDate(o.createdAt)}</div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="font-display text-lg font-extrabold">{formatPKR(o.totalAmount)}</div>
+                    <div className="text-[11px] text-muted">Delivery {formatPKR(o.deliveryCharge)}</div>
+                    <span className={`badge mt-1 ${o.paymentStatus === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>{o.paymentStatus}</span>
+                  </div>
+                </div>
+                <div className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-sabz">Open order <ArrowRight size={13} /></div>
+              </Link>
+            ))}
+          </div>
+
           {meta.pages > 1 && (
-            <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm">
+            <div className="flex flex-col items-center gap-2 border-t border-line px-4 py-3 text-sm sm:flex-row sm:justify-between">
               <button className="btn-outline !py-2" disabled={meta.page <= 1} onClick={() => setMeta((p) => ({ ...p, page: p.page - 1 }))}><ChevronLeft size={16} /> Previous</button>
               <span className="text-muted">Page {meta.page} of {meta.pages} ({meta.total} orders)</span>
               <button className="btn-outline !py-2" disabled={meta.page >= meta.pages} onClick={() => setMeta((p) => ({ ...p, page: p.page + 1 }))}>Next <ChevronRight size={16} /></button>

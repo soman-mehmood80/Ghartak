@@ -87,7 +87,7 @@ export default function HomePage() {
           {/* Aaj ka rate */}
           <div className="chalkboard rounded-3xl border border-white/10 p-6 sm:p-8 shadow-2xl">
             <div className="relative">
-              <div className="flex items-end justify-between gap-4 border-b border-white/15 pb-4">
+              <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/15 pb-4">
                 <div>
                   <p className="font-urdu text-2xl text-haldi" lang="ur" dir="rtl">آج کا ریٹ</p>
                   <h2 className="font-display text-2xl font-bold text-white">Aaj ka Rate</h2>
@@ -126,7 +126,7 @@ export default function HomePage() {
 
       {/* Categories */}
       <section className="container-app py-12">
-        <div className="flex items-end justify-between gap-4 mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-sabz">Shop by category</p>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-ink">Kiryana essentials</h2>
@@ -155,7 +155,7 @@ export default function HomePage() {
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold">Save on everyday essentials</h2>
           </div>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {loading ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />) : bestRates.map((p) => <ProductCard key={p._id} product={p} />)}
         </div>
       </section>
@@ -191,14 +191,14 @@ export default function HomePage() {
 
       {/* Most ordered */}
       <section className="container-app py-12">
-        <div className="flex items-end justify-between gap-4 mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-sabz">Most ordered</p>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold">Loved by households nearby</h2>
           </div>
           <Link to="/shop?sort=most-ordered" className="text-sm font-bold text-sabz hover:text-sabz-700 inline-flex items-center gap-1">See all <ArrowRight size={16} /></Link>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {loading ? Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />) : mostOrdered.map((p) => <ProductCard key={p._id} product={p} />)}
         </div>
       </section>

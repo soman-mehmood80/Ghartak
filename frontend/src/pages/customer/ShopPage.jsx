@@ -114,14 +114,14 @@ export default function ShopPage() {
         <div>
           {error && <div className="mb-4 rounded-xl bg-red-50 text-red-700 px-4 py-3 text-sm">{error}</div>}
           {loading ? (
-            <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">{Array.from({ length: 9 }).map((_, i) => <ProductCardSkeleton key={i} />)}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">{Array.from({ length: 9 }).map((_, i) => <ProductCardSkeleton key={i} />)}</div>
           ) : products.length === 0 ? (
             <EmptyState icon={SearchXIcon} title="No products found" description="Try a different search, category, or price range." action={<button className="btn-primary" onClick={clear}>Clear filters</button>} />
           ) : (
             <>
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">{products.map((p) => <ProductCard key={p._id} product={p} />)}</div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">{products.map((p) => <ProductCard key={p._id} product={p} />)}</div>
               {meta.pages > 1 && (
-                <div className="mt-8 flex items-center justify-center gap-2">
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
                   <button className="btn-outline !py-2" disabled={meta.page <= 1} onClick={() => update({ page: meta.page - 1 }, false)}>Previous</button>
                   <span className="text-sm text-muted px-3">Page {meta.page} of {meta.pages}</span>
                   <button className="btn-outline !py-2" disabled={meta.page >= meta.pages} onClick={() => update({ page: meta.page + 1 }, false)}>Next</button>
@@ -135,7 +135,7 @@ export default function ShopPage() {
       {mobileFilters && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileFilters(false)} />
-          <div className="absolute inset-y-0 right-0 w-full max-w-sm bg-white p-5 overflow-y-auto">
+          <div className="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-white p-5 overflow-y-auto safe-bottom">
             <div className="flex items-center justify-between mb-5"><h2 className="font-display text-lg font-bold">Filters</h2><button onClick={() => setMobileFilters(false)} className="p-2"><X size={20} /></button></div>
             <FilterPanel />
           </div>
