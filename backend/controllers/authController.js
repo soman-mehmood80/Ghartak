@@ -17,6 +17,30 @@ function validateEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').toLowerCase());
 }
 
+function buildProfileAddress(a, { name, phone } = {}) {
+  if (!a || typeof a !== 'object') return undefined;
+  const text = (value, max) => String(value ?? '').trim().slice(0, max);
+  const address = {
+    label: text(a.label, 40) || 'Home',
+    fullName: text(a.fullName, 100) || String(name || '').trim(),
+    phone: text(a.phone, 30) || String(phone || '').trim(),
+    line1: text(a.line1, 200),
+    line2: text(a.line2, 200),
+    area: text(a.area, 100),
+    city: text(a.city, 100),
+    postalCode: text(a.postalCode, 20),
+    deliveryNote: text(a.deliveryNote, 300),
+    location: sanitizeLocation(a.location),
+  };
+  // Reverse geocoding may only give the area/city; use it as a starting address
+  // that the customer can refine at checkout.
+  if (!address.line1) {
+    address.line1 = [address.area, address.city].filter(Boolean).join(', ');
+  }
+  if (!address.line1) return undefined;
+  return address;
+}
+
 exports.register = asyncHandler(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const email = String(req.body.email || '').toLowerCase().trim();
@@ -30,7 +54,11 @@ exports.register = asyncHandler(async (req, res) => {
   const existing = await User.findOne({ email });
   if (existing) throw AppError.conflict('An account with this email already exists.', 'EMAIL_EXISTS');
 
-  const user = await User.create({ name, email, phone, password });
+  const rawLocation = req.body.location !== undefined ? req.body.location : req.body.address?.location;
+  const location = sanitizeLocation(rawLocation);
+  const address = buildProfileAddress(req.body.address, { name, phone });
+
+  const user = await User.create({ name, email, phone, password, address, location });
   const token = signAccessToken(user);
   const settings = await Settings.getSingleton().catch(() => null);
   const storeName = settings?.storeName || process.env.STORE_NAME || 'Ghar Tak';
@@ -74,19 +102,25 @@ exports.updateProfile = asyncHandler(async (req, res) => {
 
   if (req.body.address && typeof req.body.address === 'object') {
     const a = req.body.address;
-    user.address = {
-      label: String(a.label || 'Home').trim(),
-      fullName: String(a.fullName || user.name).trim(),
-      phone: String(a.phone || user.phone).trim(),
-      line1: String(a.line1 || '').trim(),
-      line2: String(a.line2 || '').trim(),
-      area: String(a.area || '').trim(),
-      city: String(a.city || '').trim(),
-      postalCode: String(a.postalCode || '').trim(),
-      deliveryNote: String(a.deliveryNote || '').trim(),
-      location: sanitizeLocation(a.location),
-    };
-    if (!user.address.line1) user.address = undefined;
+    const previous = user.address || {};
+    user.address = buildProfileAddress({
+      label: a.label ?? previous.label,
+      fullName: a.fullName ?? previous.fullName ?? user.name,
+      phone: a.phone ?? previous.phone ?? user.phone,
+      line1: a.line1 ?? previous.line1,
+      line2: a.line2 ?? previous.line2,
+      area: a.area ?? previous.area,
+      city: a.city ?? previous.city,
+      postalCode: a.postalCode ?? previous.postalCode,
+      deliveryNote: a.deliveryNote ?? previous.deliveryNote,
+      location: a.location === undefined ? previous.location : a.location,
+    }, { name: user.name, phone: user.phone });
+  }
+
+  if (req.body.location !== undefined) {
+    user.location = sanitizeLocation(req.body.location);
+  } else if (req.body.address?.location !== undefined) {
+    user.location = sanitizeLocation(req.body.address.location);
   }
 
   await user.save();

@@ -29,6 +29,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['customer', 'admin', 'rider'], default: 'customer', index: true },
     isBlocked: { type: Boolean, default: false },
     address: { type: addressSchema, default: undefined },
+    // Latest device location captured at registration/checkout/profile.
+    location: { type: locationSchema, default: null },
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
     lastLoginAt: { type: Date },
@@ -55,6 +57,7 @@ userSchema.methods.toSafeObject = function toSafeObject() {
     role: this.role,
     isBlocked: this.isBlocked,
     address: this.address || null,
+    location: this.location || null,
     createdAt: this.createdAt,
   };
 };

@@ -249,20 +249,24 @@ exports.create = asyncHandler(async (req, res) => {
     throw err;
   }
 
-  // Save address to profile if requested.
-  if (req.body.saveAddress) {
-    req.user.address = {
-      label: 'Home',
-      fullName: shippingAddress.fullName,
-      phone: shippingAddress.phone,
-      line1: shippingAddress.line1,
-      line2: shippingAddress.line2,
-      area: shippingAddress.area,
-      city: shippingAddress.city,
-      postalCode: shippingAddress.postalCode,
-      deliveryNote: note,
-      location: shippingAddress.location,
-    };
+  // Save address to profile if requested, and always remember the latest pin so
+  // the next order can prefill the customer's location automatically.
+  if (req.body.saveAddress || shippingAddress.location) {
+    if (req.body.saveAddress) {
+      req.user.address = {
+        label: 'Home',
+        fullName: shippingAddress.fullName,
+        phone: shippingAddress.phone,
+        line1: shippingAddress.line1,
+        line2: shippingAddress.line2,
+        area: shippingAddress.area,
+        city: shippingAddress.city,
+        postalCode: shippingAddress.postalCode,
+        deliveryNote: note,
+        location: shippingAddress.location,
+      };
+    }
+    if (shippingAddress.location) req.user.location = shippingAddress.location;
     if (!req.user.phone) req.user.phone = shippingAddress.phone;
     await req.user.save({ validateBeforeSave: false }).catch(() => {});
   }
@@ -280,7 +284,11 @@ exports.myOrders = asyncHandler(async (req, res) => {
 exports.getById = asyncHandler(async (req, res) => {
   const filter = { _id: req.params.id };
   if (req.user.role !== 'admin') filter.customer = req.user._id;
-  const order = await Order.findOne(filter).populate('statusHistory.changedBy', 'name role').populate('rider', 'name phone email').lean();
+  const riderFields = req.user.role === 'admin' ? 'name phone email' : 'name phone';
+  const order = await Order.findOne(filter)
+    .populate('statusHistory.changedBy', 'name role')
+    .populate('rider', riderFields)
+    .lean();
   if (!order) throw AppError.notFound('Order not found.');
   return success(res, order);
 });
@@ -295,6 +303,7 @@ exports.cancelMyOrder = asyncHandler(async (req, res) => {
   order.status = 'cancelled';
   order.cancelReason = reason;
   order.cancelledAt = new Date();
+  order.riderLocation = null;
   order.statusHistory.push({ status: 'cancelled', note: reason, changedBy: req.user._id });
   await restoreStock(order);
   await order.save();
@@ -350,6 +359,7 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   if (STATUS_TS[nextStatus]) order[STATUS_TS[nextStatus]] = new Date();
   if (nextStatus === 'cancelled') {
     order.cancelReason = note || 'Cancelled by admin';
+    order.riderLocation = null;
     await restoreStock(order);
   }
   if (nextStatus === 'delivered') {
@@ -393,6 +403,7 @@ exports.adminAssignRider = asyncHandler(async (req, res) => {
   if (previous === riderId) return success(res, order, 'Rider assignment unchanged.');
 
   order.rider = rider ? rider._id : null;
+  order.riderLocation = null;
   order.statusHistory.push({ status: order.status, note: rider ? `Rider assigned: ${rider.name}` : 'Rider unassigned', changedBy: req.user._id });
   await order.save();
 
@@ -437,4 +448,20 @@ exports.riderUpdateStatus = asyncHandler(async (req, res) => {
     await sendRiderDeliveredAdmin(order, req.user).catch((e) => console.error('[notify] rider delivered admin email failed', e.message));
   }
   return success(res, order, `Order marked as ${nextStatus.replace(/_/g, ' ')}.`);
+});
+
+exports.riderUpdateLocation = asyncHandler(async (req, res) => {
+  if (req.user.role !== 'rider') throw AppError.forbidden('Rider access only.');
+  const order = await Order.findOne({ _id: req.params.id, rider: req.user._id }).select('status riderLocation orderNumber');
+  if (!order) throw AppError.notFound('Assigned order not found.');
+  if (order.status !== 'out_for_delivery') {
+    throw AppError.badRequest('Live location can only be shared while the order is out for delivery.');
+  }
+
+  const location = sanitizeLocation(req.body.location || req.body);
+  if (!location) throw AppError.badRequest('A valid location is required.');
+
+  order.riderLocation = location;
+  await order.save({ validateBeforeSave: false });
+  return success(res, { orderId: order._id, riderLocation: order.riderLocation }, 'Live location updated.');
 });

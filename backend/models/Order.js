@@ -39,6 +39,8 @@ const orderSchema = new mongoose.Schema(
     orderNumber: { type: String, required: true, unique: true, index: true },
     customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     rider: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+    // Latest live position shared by the assigned rider while out for delivery.
+    riderLocation: { type: locationSchema, default: null },
     customerSnapshot: {
       name: { type: String, required: true },
       email: { type: String, required: true },

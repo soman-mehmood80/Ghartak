@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Truck, MapPin, Phone, PackageCheck, Navigation } from 'lucide-react';
+import { Truck, MapPin, Phone, PackageCheck, Navigation, CheckCircle2, AlertTriangle } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { formatPKR, formatDateTime, STATUS_LABELS } from '../../utils/format';
 import StatusBadge from '../../components/StatusBadge';
@@ -14,6 +14,9 @@ export default function RiderPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
+  const [shareState, setShareState] = useState('idle');
+  const lastSentRef = useRef(0);
+  const activeKey = orders.filter((o) => o.status === 'out_for_delivery').map((o) => o._id).join(',');
 
   const load = async () => {
     setLoading(true);
@@ -24,6 +27,50 @@ export default function RiderPage() {
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
+
+  // While a delivery is out, keep sharing the rider's GPS position so the
+  // customer can follow the rider on their order tracking page.
+  useEffect(() => {
+    const ids = activeKey ? activeKey.split(',') : [];
+    if (!ids.length) {
+      setShareState('idle');
+      return undefined;
+    }
+    if (!navigator.geolocation) {
+      setShareState('unsupported');
+      return undefined;
+    }
+
+    let cancelled = false;
+    setShareState('watching');
+    const watchId = navigator.geolocation.watchPosition(
+      async (position) => {
+        const now = Date.now();
+        if (now - lastSentRef.current < 15000) return;
+        lastSentRef.current = now;
+        const location = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        };
+        const results = await Promise.allSettled(
+          ids.map((id) => api.patch(`/orders/rider/${id}/location`, { location }))
+        );
+        if (!cancelled) {
+          setShareState(results.some((r) => r.status === 'rejected') ? 'error' : 'watching');
+        }
+      },
+      (err) => {
+        if (!cancelled) setShareState(Number(err?.code) === 1 ? 'denied' : 'error');
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+    );
+
+    return () => {
+      cancelled = true;
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [activeKey]);
 
   const update = async (order, status) => {
     setBusyId(order._id);
@@ -44,6 +91,28 @@ export default function RiderPage() {
         <h1 className="font-display text-3xl font-extrabold">Assalam-o-Alaikum, {user?.name?.split(' ')[0] || 'Rider'}</h1>
         <p className="text-sm text-muted mt-1">Your assigned deliveries appear here.</p>
       </div>
+
+      {activeKey && (
+        <div className={`mb-5 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${shareState === 'watching' ? 'border-sabz/30 bg-sabz-50 text-ink' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
+          {shareState === 'watching' ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-sabz" /> : <AlertTriangle size={18} className="mt-0.5 shrink-0" />}
+          <div>
+            <div className="font-bold">
+              {shareState === 'watching' && 'Live location is on'}
+              {shareState === 'denied' && 'Location permission is blocked'}
+              {shareState === 'unsupported' && 'Location is not supported on this device'}
+              {shareState === 'error' && 'Could not share your live location'}
+              {shareState === 'idle' && 'Preparing live location'}
+            </div>
+            <p className="mt-0.5 text-xs leading-relaxed">
+              {shareState === 'watching' && 'The customer can see your position on their order page while this delivery is on the way. Keep this page open.'}
+              {shareState === 'denied' && 'Allow location access for this site in your browser settings, then reload so the customer can track you.'}
+              {shareState === 'unsupported' && 'Use a phone with GPS to share your live position with the customer.'}
+              {shareState === 'error' && 'Check your internet and GPS signal. We will retry automatically.'}
+              {shareState === 'idle' && 'Starting GPS tracking for your active delivery.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {!orders.length ? <EmptyState icon={Truck} title="No assigned orders" description="The admin will assign deliveries to your account." /> : (
         <div className="grid gap-5 lg:grid-cols-2">

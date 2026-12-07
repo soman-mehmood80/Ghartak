@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { MapPin, Truck, CreditCard, AlertCircle, Navigation, ExternalLink } from 'lucide-react';
+import { MapPin, Truck, CreditCard, AlertCircle, Navigation, ExternalLink, CheckCircle2 } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { formatPKR } from '../../utils/format';
+import { matchDeliveryArea } from '../../utils/geo';
+import useLiveLocation from '../../hooks/useLiveLocation';
 import { PageLoader } from '../../components/Loading';
+import DeliveryMap from '../../components/DeliveryMap';
 
 export default function CheckoutPage() {
   const { items, clearCart, itemsTotal, totalSavings } = useCart();
@@ -20,10 +23,15 @@ export default function CheckoutPage() {
   const [areaId, setAreaId] = useState('');
   const [saveAddress, setSaveAddress] = useState(true);
   const [coords, setCoords] = useState(null);
-  const [locating, setLocating] = useState(false);
   const [form, setForm] = useState({
     fullName: '', phone: '', line1: '', line2: '', area: '', city: '', postalCode: '', note: '',
   });
+  const savedLocation = user?.location?.lat != null
+    ? user.location
+    : user?.address?.location?.lat != null
+      ? user.address.location
+      : null;
+  const liveLocation = useLiveLocation({ auto: !savedLocation });
 
   useEffect(() => {
     if (!items.length) navigate('/cart');
@@ -58,7 +66,7 @@ export default function CheckoutPage() {
     if (!user) return;
     const a = user.address || {};
     const areas = settings?.deliveryAreas || [];
-    const savedArea = areas.find((x) => String(x.name).toLowerCase() === String(a.area || '').trim().toLowerCase());
+    const savedArea = matchDeliveryArea(areas, a) || areas.find((x) => String(x.name).toLowerCase() === String(a.area || '').trim().toLowerCase());
     const chosenArea = savedArea || areas[0];
     setForm((p) => ({
       ...p,
@@ -71,14 +79,37 @@ export default function CheckoutPage() {
       postalCode: a.postalCode || p.postalCode,
       note: a.deliveryNote || p.note,
     }));
-    if (a.location?.lat != null && a.location?.lng != null) {
-      setCoords({ ...a.location });
+    const remembered = a.location?.lat != null ? a.location : user.location;
+    if (remembered?.lat != null && remembered?.lng != null) {
+      setCoords({ ...remembered });
     }
     if (chosenArea) {
       setAreaId(String(chosenArea._id));
       setZoneId(String(chosenArea.zoneId || settings?.deliveryZones?.[0]?._id || ''));
     }
   }, [user, settings]);
+
+  // A permission-granted device can capture the pin automatically. Fill any
+  // empty address fields and pick the matching delivery area.
+  useEffect(() => {
+    if (!liveLocation.coords) return;
+    setCoords(liveLocation.coords);
+    const a = liveLocation.address;
+    if (!a) return;
+    setForm((p) => ({
+      ...p,
+      line1: p.line1 || a.line1 || '',
+      postalCode: p.postalCode || a.postalCode || '',
+    }));
+    const matched = matchDeliveryArea(settings?.deliveryAreas || [], a);
+    if (matched) {
+      setAreaId(String(matched._id));
+      setZoneId(String(matched.zoneId || settings?.deliveryZones?.[0]?._id || ''));
+      setForm((p) => ({ ...p, area: matched.name, city: matched.city || p.city }));
+    } else if (a.area || a.city) {
+      setForm((p) => ({ ...p, area: p.area || a.area || '', city: p.city || a.city || '' }));
+    }
+  }, [liveLocation.coords, liveLocation.address, settings]);
 
   const activeAreas = useMemo(() => settings?.deliveryAreas || [], [settings]);
   const selectedZone = useMemo(() => (settings?.deliveryZones || []).find((z) => String(z._id) === String(zoneId)), [settings, zoneId]);
@@ -103,31 +134,31 @@ export default function CheckoutPage() {
     if (area?.zoneId) setZoneId(String(area.zoneId));
   };
 
-  const useCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setError('Location is not supported on this device. Please enter your address manually.');
+  const useCurrentLocation = async () => {
+    setError('');
+    const result = await liveLocation.detect();
+    if (!result?.location) {
+      setError(result?.error || 'Could not get your location. Please enter your address manually.');
       return;
     }
-    setError('');
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude, accuracy } = position.coords;
-        setCoords({ lat: latitude, lng: longitude, accuracy });
-        setLocating(false);
-        toast.success('Location added — the rider can now find you faster');
-      },
-      (err) => {
-        const messages = {
-          1: 'Location permission denied. Enable location access for this site/app, then try again.',
-          2: 'Location is unavailable. Please try again or enter your address manually.',
-          3: 'Location request timed out. Please try again.',
-        };
-        setError(messages[err.code] || 'Could not get your location. Please enter your address manually.');
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-    );
+    setCoords(result.location);
+    const a = result.address;
+    if (a) {
+      setForm((p) => ({
+        ...p,
+        line1: a.line1 || p.line1,
+        area: a.area || p.area,
+        city: a.city || p.city,
+        postalCode: a.postalCode || p.postalCode,
+      }));
+      const matched = matchDeliveryArea(settings?.deliveryAreas || [], a);
+      if (matched) {
+        setAreaId(String(matched._id));
+        setZoneId(String(matched.zoneId || settings?.deliveryZones?.[0]?._id || ''));
+        setForm((p) => ({ ...p, area: matched.name, city: matched.city || p.city }));
+      }
+    }
+    toast.success('Location added — your address is filled automatically');
   };
 
   const submit = async (e) => {
@@ -200,12 +231,12 @@ export default function CheckoutPage() {
               <div className="sm:col-span-2"><label className="label">Address line 2</label><input className="input" value={form.line2} onChange={set('line2')} placeholder="Apartment, landmark (optional)" /></div>
               <div className="sm:col-span-2 rounded-xl border border-line bg-sabz-50/40 px-4 py-3">
                 <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" onClick={useCurrentLocation} disabled={locating} className="btn-outline inline-flex items-center gap-2">
-                    <Navigation size={15} /> {locating ? 'Getting location...' : 'Use my current location'}
+                  <button type="button" onClick={useCurrentLocation} disabled={liveLocation.locating} className="btn-outline inline-flex items-center gap-2">
+                    <Navigation size={15} /> {liveLocation.locating ? 'Getting location...' : coords ? 'Update my location' : 'Use my current location'}
                   </button>
                   {coords && (
                     <>
-                      <span className="text-xs font-bold text-sabz">Location added ✓</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><CheckCircle2 size={13} /> Location added</span>
                       <a href={`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-sabz hover:underline">
                         <ExternalLink size={13} /> View pin
                       </a>
@@ -213,8 +244,21 @@ export default function CheckoutPage() {
                     </>
                   )}
                 </div>
-                <p className="mt-2 text-[11px] text-muted">Adds your exact pin to the order so the rider can reach you faster. Optional — you can still use the address above.</p>
+                <p className="mt-2 text-[11px] text-muted">
+                  {coords
+                    ? 'Your exact pin is shared with the rider. You can still edit the address above.'
+                    : 'Tap once and we will fill your area, city and address from GPS so the rider can find you.'}
+                </p>
+                {liveLocation.error && <p className="mt-2 text-xs text-mirch">{liveLocation.error}</p>}
+                {coords && liveLocation.address?.inServiceArea === false && (
+                  <p className="mt-2 text-xs font-semibold text-amber-700">This pin looks outside Orangi Town. We currently deliver only inside Orangi Town, Karachi.</p>
+                )}
               </div>
+              {coords && (
+                <div className="sm:col-span-2">
+                  <DeliveryMap address={{ ...form, location: coords }} orderNumber="" compact />
+                </div>
+              )}
               {activeAreas.length > 0 && (
                 <div className="sm:col-span-2">
                   <label className="label">Delivery area *</label>
