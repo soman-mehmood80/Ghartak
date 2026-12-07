@@ -4,6 +4,7 @@ import { Home, Search, ShoppingCart, ClipboardList, User, MapPin, Phone, Message
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import Logo from '../components/Logo';
+import InstallBanner from '../components/InstallBanner';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -114,6 +115,8 @@ export default function AppLayout() {
         </div>
         <div className="border-t border-white/10 py-4 text-center text-xs text-white/55">© {new Date().getFullYear()} Ghar Tak. All rights reserved.</div>
       </footer>
+
+      <InstallBanner />
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-line bg-white/95 backdrop-blur safe-bottom" aria-label="Mobile navigation">
