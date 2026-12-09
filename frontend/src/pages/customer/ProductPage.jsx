@@ -4,6 +4,7 @@ import { ChevronRight, Package, ShoppingCart, Zap, AlertCircle } from 'lucide-re
 import api, { getErrorMessage } from '../../services/api';
 import { formatPKR } from '../../utils/format';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 import QuantityStepper from '../../components/QuantityStepper';
 import ProductCard from '../../components/ProductCard';
 import { PageLoader } from '../../components/Loading';
@@ -12,6 +13,7 @@ export default function ProductPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { addItem } = useCart();
+  const { isRider } = useAuth();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -88,6 +90,12 @@ export default function ProductPage() {
 
           {product.description && <p className="mt-5 text-sm leading-7 text-muted whitespace-pre-line">{product.description}</p>}
 
+          {isRider && (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              Rider accounts cannot place orders. <Link to="/rider" className="font-bold underline">Go to your rider dashboard</Link> to manage deliveries.
+            </div>
+          )}
+
           <div className="mt-6 card p-5 space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div>
@@ -97,8 +105,8 @@ export default function ProductPage() {
               <QuantityStepper value={qty} min={product.minQty || 1} max={Math.min(product.maxQty || 50, product.stock || 50)} onChange={setQty} />
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button onClick={handleAdd} disabled={outOfStock} className="btn-outline"><ShoppingCart size={18} /> Add to cart</button>
-              <button onClick={handleBuy} disabled={outOfStock} className="btn-primary"><Zap size={18} /> Buy now</button>
+              <button onClick={handleAdd} disabled={outOfStock || isRider} className="btn-outline"><ShoppingCart size={18} /> {isRider ? 'Rider account' : 'Add to cart'}</button>
+              <button onClick={handleBuy} disabled={outOfStock || isRider} className="btn-primary"><Zap size={18} /> {isRider ? 'Rider account' : 'Buy now'}</button>
             </div>
           </div>
 

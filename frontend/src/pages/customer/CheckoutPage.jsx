@@ -10,10 +10,11 @@ import { matchDeliveryArea } from '../../utils/geo';
 import useLiveLocation from '../../hooks/useLiveLocation';
 import { PageLoader } from '../../components/Loading';
 import DeliveryMap from '../../components/DeliveryMap';
+import RiderOrderBlocked from '../../components/RiderOrderBlocked';
 
 export default function CheckoutPage() {
   const { items, clearCart, itemsTotal, totalSavings } = useCart();
-  const { user, refreshMe } = useAuth();
+  const { user, refreshMe, isRider } = useAuth();
   const navigate = useNavigate();
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,11 +32,11 @@ export default function CheckoutPage() {
     : user?.address?.location?.lat != null
       ? user.address.location
       : null;
-  const liveLocation = useLiveLocation({ auto: !savedLocation });
+  const liveLocation = useLiveLocation({ auto: !savedLocation && !isRider });
 
   useEffect(() => {
-    if (!items.length) navigate('/cart');
-  }, [items.length, navigate]);
+    if (!isRider && !items.length) navigate('/cart');
+  }, [isRider, items.length, navigate]);
 
   useEffect(() => {
     let mounted = true;
@@ -203,6 +204,7 @@ export default function CheckoutPage() {
     }
   };
 
+  if (isRider) return <RiderOrderBlocked />;
   if (loading) return <PageLoader label="Loading checkout..." />;
   if (!items.length) return null;
 

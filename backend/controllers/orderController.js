@@ -114,6 +114,8 @@ async function restoreStock(order) {
 }
 
 exports.preview = asyncHandler(async (req, res) => {
+  // Riders are delivery staff only; they cannot shop or place orders.
+  if (req.user.role === 'rider') throw AppError.forbidden('Rider accounts cannot place orders. Use the rider dashboard to manage deliveries.');
   // Validates cart/pricing for checkout display without placing order.
   const result = await buildOrderQuote(req.user, req.body, { preview: true });
   return success(res, result);
@@ -200,6 +202,8 @@ async function buildOrderQuote(user, body, { preview = false } = {}) {
 }
 
 exports.create = asyncHandler(async (req, res) => {
+  // Riders are delivery staff only; they cannot shop or place orders.
+  if (req.user.role === 'rider') throw AppError.forbidden('Rider accounts cannot place orders. Use the rider dashboard to manage deliveries.');
   const quote = await buildOrderQuote(req.user, req.body);
   const shippingAddress = sanitizeAddress(req.body.shippingAddress, quote.deliveryArea);
   const note = String(req.body.note || '').trim().slice(0, 1000);

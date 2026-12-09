@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom';
 import { ShoppingCart, Package } from 'lucide-react';
 import { formatPKR } from '../utils/format';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 
 export default function ProductCard({ product }) {
   const { addItem } = useCart();
+  const { isRider } = useAuth();
   const outOfStock = !product.isActive || Number(product.stock) <= 0;
   const savings = Math.max(0, Number(product.marketPrice) - Number(product.price));
   const image = product.images?.[0]?.url || product.category?.image?.url;
@@ -39,11 +41,12 @@ export default function ProductCard({ product }) {
 
           <button
             type="button"
-            disabled={outOfStock}
+            disabled={outOfStock || isRider}
             onClick={() => addItem(product, 1)}
             className="mt-3 btn-primary w-full !px-2 !py-2.5 text-xs sm:!px-4 sm:text-sm"
+            title={isRider ? 'Rider accounts cannot place orders' : undefined}
           >
-            <ShoppingCart size={15} /> {outOfStock ? 'Out of stock' : 'Add to cart'}
+            <ShoppingCart size={15} /> {isRider ? 'Rider account' : outOfStock ? 'Out of stock' : 'Add to cart'}
           </button>
         </div>
       </div>

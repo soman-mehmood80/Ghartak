@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ClipboardList, ChevronRight } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { formatPKR, formatDate } from '../../utils/format';
 import StatusBadge from '../../components/StatusBadge';
 import { PageLoader } from '../../components/Loading';
 import EmptyState from '../../components/EmptyState';
+import { useAuth } from '../../context/AuthContext';
 
 export default function OrdersPage() {
+  const { isRider } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (isRider) return undefined;
     let mounted = true;
     api.get('/orders/my').then((r) => mounted && setOrders(r.data.data || [])).catch((e) => mounted && setError(getErrorMessage(e))).finally(() => mounted && setLoading(false));
     return () => { mounted = false; };
-  }, []);
+  }, [isRider]);
 
+  if (isRider) return <Navigate to="/rider" replace />;
   if (loading) return <PageLoader label="Loading orders..." />;
 
   return (

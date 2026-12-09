@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Search, ShoppingCart, ClipboardList, User, MapPin, Phone, MessageCircle, Download } from 'lucide-react';
+import { Home, Search, ShoppingCart, ClipboardList, User, MapPin, Phone, MessageCircle, Download, Truck } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import Logo from '../components/Logo';
@@ -23,7 +23,7 @@ function NavItem({ to, icon: Icon, label, badge }) {
 
 export default function AppLayout() {
   const { count } = useCart();
-  const { isAuthed, isAdmin } = useAuth();
+  const { isAuthed, isAdmin, isRider } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -69,17 +69,23 @@ export default function AppLayout() {
           <nav className="hidden md:flex items-center gap-1">
             <NavLink to="/" className={({ isActive }) => `px-3 py-2 rounded-lg text-sm font-semibold ${isActive ? 'text-sabz bg-sabz-50' : 'text-ink hover:bg-sabz-50'}`}>Home</NavLink>
             <NavLink to="/shop" className={({ isActive }) => `px-3 py-2 rounded-lg text-sm font-semibold ${isActive ? 'text-sabz bg-sabz-50' : 'text-ink hover:bg-sabz-50'}`}>Shop</NavLink>
-            <NavLink to="/orders" className={({ isActive }) => `px-3 py-2 rounded-lg text-sm font-semibold ${isActive ? 'text-sabz bg-sabz-50' : 'text-ink hover:bg-sabz-50'}`}>Orders</NavLink>
+            {isRider ? (
+              <NavLink to="/rider" className={({ isActive }) => `px-3 py-2 rounded-lg text-sm font-semibold ${isActive ? 'text-sabz bg-sabz-50' : 'text-ink hover:bg-sabz-50'}`}>Deliveries</NavLink>
+            ) : (
+              <NavLink to="/orders" className={({ isActive }) => `px-3 py-2 rounded-lg text-sm font-semibold ${isActive ? 'text-sabz bg-sabz-50' : 'text-ink hover:bg-sabz-50'}`}>Orders</NavLink>
+            )}
             {isAdmin && <NavLink to="/admin" className="px-3 py-2 rounded-lg text-sm font-semibold text-haldi-dark hover:bg-haldi-soft">Admin</NavLink>}
           </nav>
 
           <div className="flex items-center gap-2">
             <Link to="/download" className="btn-ghost !px-3 !py-2 hidden sm:inline-flex" aria-label="Download app"><Download size={20} /></Link>
             <Link to="/shop" className="btn-ghost !px-3 !py-2 hidden sm:inline-flex" aria-label="Search products"><Search size={20} /></Link>
-            <Link to="/cart" className="relative btn-ghost !px-3 !py-2" aria-label="Cart">
-              <ShoppingCart size={20} />
-              {count > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-mirch text-white text-[10px] leading-[18px] text-center font-bold">{count > 99 ? '99+' : count}</span>}
-            </Link>
+            {!isRider && (
+              <Link to="/cart" className="relative btn-ghost !px-3 !py-2" aria-label="Cart">
+                <ShoppingCart size={20} />
+                {count > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-mirch text-white text-[10px] leading-[18px] text-center font-bold">{count > 99 ? '99+' : count}</span>}
+              </Link>
+            )}
             <Link to={isAuthed ? '/account' : '/login'} className="hidden sm:inline-flex btn-primary !py-2.5 !px-4 text-sm">
               <User size={16} />{isAuthed ? 'Account' : 'Login'}
             </Link>
@@ -120,11 +126,15 @@ export default function AppLayout() {
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-line bg-white/95 backdrop-blur safe-bottom" aria-label="Mobile navigation">
-        <div className="grid grid-cols-5 px-2">
+        <div className={`grid ${isRider ? 'grid-cols-4' : 'grid-cols-5'} px-2`}>
           <NavItem to="/" icon={Home} label="Home" />
           <NavItem to="/shop" icon={Search} label="Shop" />
-          <NavItem to="/cart" icon={ShoppingCart} label="Cart" badge={count} />
-          <NavItem to="/orders" icon={ClipboardList} label="Orders" />
+          {isRider ? (
+            <NavItem to="/rider" icon={Truck} label="Deliveries" />
+          ) : (
+            <NavItem to="/cart" icon={ShoppingCart} label="Cart" badge={count} />
+          )}
+          {!isRider && <NavItem to="/orders" icon={ClipboardList} label="Orders" />}
           <NavItem to={isAuthed ? '/account' : '/login'} icon={User} label="Account" />
         </div>
       </nav>

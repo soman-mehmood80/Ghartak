@@ -2,15 +2,20 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Trash2, ArrowRight, AlertTriangle } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 import { formatPKR } from '../../utils/format';
 import QuantityStepper from '../../components/QuantityStepper';
 import EmptyState from '../../components/EmptyState';
+import RiderOrderBlocked from '../../components/RiderOrderBlocked';
 
 export default function CartPage() {
   const { items, syncing, updateQty, removeItem, refreshPrices, itemsTotal, totalSavings } = useCart();
+  const { isRider } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => { refreshPrices(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (isRider) return <RiderOrderBlocked />;
 
   const hasIssues = items.some((i) => i.isActive === false || i.stock <= 0 || i.quantity > i.stock);
 
