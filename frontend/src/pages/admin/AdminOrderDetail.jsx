@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Printer, CheckCircle2, XCircle, Mail, Truck } from 'lucide-react';
+import { ArrowLeft, Printer, CheckCircle2, XCircle, Mail, Truck, MessageCircle } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { formatPKR, formatDateTime, STATUS_LABELS } from '../../utils/format';
+import { waLink } from '../../utils/whatsapp';
 import StatusBadge from '../../components/StatusBadge';
 import { PageLoader } from '../../components/Loading';
 
@@ -180,6 +181,21 @@ export default function AdminOrderDetail() {
                 <div className="text-muted">{order.customerSnapshot?.email}</div>
                 <div className="text-muted">{order.customerSnapshot?.phone}</div>
                 <div className="mt-3 border-t border-line pt-3">{a.fullName}<br />{a.phone}<br />{[a.line1, a.line2, a.area, a.city, a.postalCode].filter(Boolean).join(', ')}</div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {a.phone && (
+                  <a
+                    href={waLink(a.phone, `Assalam-o-Alaikum ${a.fullName || ''}, this is Ghar Tak about your order ${order.orderNumber}. Total to collect is ${formatPKR(order.totalAmount)}.`)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-outline !py-2 text-sm"
+                  >
+                    <MessageCircle size={15} /> WhatsApp customer
+                  </a>
+                )}
+                {order.customerSnapshot?.email && (
+                  <a href={`mailto:${order.customerSnapshot.email}`} className="btn-outline !py-2 text-sm"><Mail size={15} /> Email customer</a>
+                )}
               </div>
               {order.note && <div className="mt-3 text-sm"><span className="font-semibold">Customer note:</span> <span className="text-muted">{order.note}</span></div>}
               {order.adminNote && <div className="mt-1 text-sm"><span className="font-semibold">Admin note:</span> <span className="text-muted">{order.adminNote}</span></div>}

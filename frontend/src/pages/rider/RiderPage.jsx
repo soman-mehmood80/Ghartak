@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   Truck, MapPin, Phone, PackageCheck, Navigation, CheckCircle2, AlertTriangle,
-  CalendarCheck, Wallet, Search, ChevronDown, ChevronUp, RefreshCw, Package,
+  CalendarCheck, Wallet, Search, ChevronDown, ChevronUp, RefreshCw, Package, MessageCircle,
 } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { formatPKR, formatDateTime, STATUS_LABELS } from '../../utils/format';
+import { waLink } from '../../utils/whatsapp';
 import StatusBadge from '../../components/StatusBadge';
 import DeliveryMap from '../../components/DeliveryMap';
 import EmptyState from '../../components/EmptyState';
@@ -53,6 +54,11 @@ function StatCard({ icon: Icon, label, value, sub, tone = 'sabz' }) {
   );
 }
 
+function riderWaText(order) {
+  const a = order.shippingAddress || {};
+  return `Assalam-o-Alaikum ${a.fullName || ''}, this is your Ghar Tak rider for order ${order.orderNumber}. Total to collect is ${formatPKR(order.totalAmount)}. Please share your exact location if needed.`;
+}
+
 function ActiveOrderCard({ order, busyId, onUpdate }) {
   const a = order.shippingAddress || {};
   const canStart = order.status === 'packed';
@@ -79,6 +85,9 @@ function ActiveOrderCard({ order, busyId, onUpdate }) {
         <div className="text-muted">{[a.line1, a.line2, a.area, a.city].filter(Boolean).join(', ')}</div>
         <div className="flex flex-wrap items-center gap-4">
           {a.phone && <a href={`tel:${a.phone}`} className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><Phone size={13} /> Call customer</a>}
+          {waLink(a.phone, riderWaText(order)) && (
+            <a href={waLink(a.phone, riderWaText(order))} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><MessageCircle size={13} /> WhatsApp customer</a>
+          )}
           {a.location?.lat != null && a.location?.lng != null && (
             <a href={`https://www.google.com/maps/dir/?api=1&destination=${a.location.lat},${a.location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><Navigation size={13} /> Directions to pin</a>
           )}
@@ -165,6 +174,9 @@ function HistoryOrderCard({ order, expanded, onToggle }) {
 
           <div className="flex flex-wrap gap-3">
             {a.phone && <a href={`tel:${a.phone}`} className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><Phone size={13} /> Call customer</a>}
+            {waLink(a.phone, riderWaText(order)) && (
+              <a href={waLink(a.phone, riderWaText(order))} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><MessageCircle size={13} /> WhatsApp customer</a>
+            )}
             {a.location?.lat != null && a.location?.lng != null && (
               <a href={`https://www.google.com/maps/search/?api=1&query=${a.location.lat},${a.location.lng}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-sabz"><MapPin size={13} /> View delivery pin</a>
             )}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Save, Plus, Trash2, Send, Store, Truck, MapPin, Mail, Cloud, CheckCircle2, XCircle, Palette, RotateCcw } from 'lucide-react';
+import { Save, Plus, Trash2, Send, Store, Truck, MapPin, Mail, Cloud, CheckCircle2, XCircle, Palette, RotateCcw, MessageCircle } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { PageLoader } from '../../components/Loading';
 import { useTheme } from '../../context/ThemeContext';
@@ -15,6 +15,9 @@ export default function AdminSettings() {
   const [zones, setZones] = useState([]);
   const [areas, setAreas] = useState([]);
   const [emails, setEmails] = useState('');
+  const [waNumbers, setWaNumbers] = useState('');
+  const [testWa, setTestWa] = useState('');
+  const [testingWa, setTestingWa] = useState(false);
   const [testTo, setTestTo] = useState('');
   const [smtp, setSmtp] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,8 +33,10 @@ export default function AdminSettings() {
       setZones(data.data.deliveryZones || []);
       setAreas(data.data.deliveryAreas || []);
       setEmails((data.data.orderAlertEmails || []).join(', '));
+      setWaNumbers((data.data.whatsappAlertNumbers || []).join(', '));
       setSmtp(smtpRes.data.data);
       setTestTo((data.data.orderAlertEmails || [])[0] || data.data.storeEmail || '');
+      setTestWa((data.data.whatsappAlertNumbers || [])[0] || '');
     } catch (e) { setError(getErrorMessage(e)); }
     finally { setLoading(false); }
   };
@@ -47,7 +52,7 @@ export default function AdminSettings() {
   const save = async (e) => {
     e.preventDefault(); setSaving(true); setError('');
     try {
-      await api.put('/settings', { ...settings, deliveryZones: zones, deliveryAreas: areas, orderAlertEmails: emails });
+      await api.put('/settings', { ...settings, deliveryZones: zones, deliveryAreas: areas, orderAlertEmails: emails, whatsappAlertNumbers: waNumbers });
       toast.success('Settings saved'); await load(); await refreshTheme();
     } catch (err) { setError(getErrorMessage(err)); }
     finally { setSaving(false); }
@@ -58,6 +63,13 @@ export default function AdminSettings() {
     try { const { data } = await api.post('/settings/test-email', { to: testTo }); toast.success(data.message || 'Test email sent'); }
     catch (e) { toast.error(getErrorMessage(e)); }
     finally { setTesting(false); }
+  };
+
+  const testWhatsApp = async () => {
+    setTestingWa(true);
+    try { const { data } = await api.post('/settings/test-whatsapp', { to: testWa || waNumbers }); toast.success(data.message || 'Test WhatsApp sent'); }
+    catch (e) { toast.error(getErrorMessage(e)); }
+    finally { setTestingWa(false); }
   };
 
   if (loading) return <PageLoader label="Loading settings..." />;
@@ -139,9 +151,19 @@ export default function AdminSettings() {
           <input className="input" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="you@gmail.com, manager@gmail.com" />
           <p className="mt-1 text-xs text-muted">Every new order and status change is emailed here. The selected rider also gets an assignment email when you assign them.</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="label">Order alert WhatsApp numbers (comma separated)</label>
+          <input className="input" value={waNumbers} onChange={(e) => setWaNumbers(e.target.value)} placeholder="03148462530, 03001234567" inputMode="tel" />
+          <p className="mt-1 text-xs text-muted">New orders and status changes are sent to these numbers on WhatsApp. Customers get a delivery update and the assigned rider gets their delivery details. Numbers can be written as 0314… or +92314…</p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input className="input flex-1" value={testWa} onChange={(e) => setTestWa(e.target.value)} placeholder="03148462530" inputMode="tel" aria-label="Test WhatsApp number" />
+            <button type="button" onClick={testWhatsApp} disabled={testingWa || !(testWa || waNumbers)} className="btn-outline !py-2.5"><MessageCircle size={16} /> {testingWa ? 'Sending…' : 'Send test WhatsApp'}</button>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-line p-4"><div className="flex items-center gap-2 font-bold text-sm"><Cloud size={17} /> Cloudinary</div><div className={`mt-1 flex items-center gap-1 text-sm ${settings.cloudinaryConfigured ? 'text-sabz' : 'text-mirch'}`}>{settings.cloudinaryConfigured ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{settings.cloudinaryConfigured ? 'Configured' : 'Not configured'}</div></div>
           <div className="rounded-xl border border-line p-4"><div className="flex items-center gap-2 font-bold text-sm"><Mail size={17} /> SMTP</div><div className={`mt-1 flex items-center gap-1 text-sm ${smtp?.ok ? 'text-sabz' : 'text-mirch'}`}>{smtp?.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{smtp?.message || 'Not configured'}</div></div>
+          <div className="rounded-xl border border-line p-4"><div className="flex items-center gap-2 font-bold text-sm"><MessageCircle size={17} /> WhatsApp</div><div className={`mt-1 flex items-center gap-1 text-sm ${settings.whatsappConfigured ? 'text-sabz' : 'text-mirch'}`}>{settings.whatsappConfigured ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{settings.whatsappConfigured ? `Connected (${settings.whatsappProvider})` : 'Connect UltraMsg or Cloud API'}</div></div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2"><input className="input flex-1" type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="recipient@example.com" /><button type="button" onClick={testEmail} disabled={testing || !testTo} className="btn-outline !py-2.5"><Send size={16} /> {testing ? 'Sending...' : 'Send test email'}</button></div>
       </section>

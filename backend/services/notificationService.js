@@ -4,6 +4,8 @@ const Settings = require('../models/Settings');
 const User = require('../models/User');
 const { sendMail } = require('./emailService');
 const templates = require('./emailTemplates');
+const { normalizePhone, whatsappConfigured, sendWhatsApp } = require('./whatsappService');
+const whatsapp = require('./whatsappMessages');
 
 function uniqueEmails(list = []) {
   const seen = new Set();
@@ -12,6 +14,17 @@ function uniqueEmails(list = []) {
     .filter((email) => {
       if (!email || seen.has(email)) return false;
       seen.add(email);
+      return true;
+    });
+}
+
+function uniquePhones(list = []) {
+  const seen = new Set();
+  return list
+    .map((phone) => normalizePhone(phone))
+    .filter((phone) => {
+      if (!phone || seen.has(phone)) return false;
+      seen.add(phone);
       return true;
     });
 }
@@ -45,6 +58,36 @@ async function getAdminRecipients() {
   return fallback;
 }
 
+async function getAdminWhatsAppNumbers() {
+  // 1. Numbers configured in Admin > Settings.
+  try {
+    const s = await Settings.getSingleton();
+    const list = uniquePhones(s.whatsappAlertNumbers || []);
+    if (list.length) return list;
+  } catch {}
+
+  // 2. Numbers on admin accounts.
+  try {
+    const admins = await User.find({ role: 'admin', isBlocked: { $ne: true } }).select('phone').lean();
+    const list = uniquePhones(admins.map((admin) => admin.phone));
+    if (list.length) return list;
+  } catch {}
+
+  // 3. Server-side default.
+  return uniquePhones([process.env.ADMIN_WHATSAPP]);
+}
+
+// WhatsApp is only attempted when a provider is connected and alerts are on.
+async function whatsappOn() {
+  if (!whatsappConfigured()) return false;
+  try {
+    const s = await Settings.getSingleton();
+    return s.whatsappNotifications !== false;
+  } catch {
+    return true;
+  }
+}
+
 function reportFailures(label, results) {
   const failures = [];
   for (const result of results) {
@@ -54,6 +97,7 @@ function reportFailures(label, results) {
     }
     const value = result.value || {};
     if (value.skipped) failures.push(value.reason || 'skipped');
+    else if (value.ok === false) failures.push(value.error || 'failed');
   }
   if (failures.length) console.warn(`[notify] ${label}: ${failures.join('; ')}`);
 }
@@ -73,13 +117,31 @@ async function sendOrderPlaced(order) {
   const adminTpl = templates.orderPlacedAdmin({ order, storeName, adminUrl: adminOrderUrl(order) });
   const adminRecipients = await getAdminRecipients();
 
-  const results = await Promise.allSettled([
+  const jobs = [
     sendMail({ to: order.customerSnapshot.email, subject: customerTpl.subject, html: customerTpl.html }),
     adminRecipients.length
       ? sendMail({ to: adminRecipients, subject: adminTpl.subject, html: adminTpl.html })
       : Promise.resolve({ skipped: true, reason: 'no-admin-recipients' }),
-  ]);
+  ];
+
+  // WhatsApp alert to the shop admin for every new order.
+  const adminWhatsApp = [];
+  if (await whatsappOn()) {
+    const numbers = await getAdminWhatsAppNumbers();
+    if (numbers.length) {
+      const message = whatsapp.adminNewOrder(order);
+      numbers.forEach((to) => adminWhatsApp.push(sendWhatsApp({ to, message })));
+    }
+  }
+
+  const results = await Promise.allSettled(jobs);
   reportFailures('order placed', results);
+
+  if (adminWhatsApp.length) {
+    const waResults = await Promise.allSettled(adminWhatsApp);
+    reportFailures('order placed whatsapp', waResults);
+    return [...results, ...waResults];
+  }
   return results;
 }
 
@@ -121,9 +183,30 @@ async function sendStatusUpdate(order, status, note = '', { customer = true, adm
     }
   }
 
-  if (!jobs.length) return [];
+  // WhatsApp: admin on every status change; customer when the order is on the
+  // way, delivered or cancelled (the moments a WhatsApp update really helps).
+  const waJobs = [];
+  if (await whatsappOn()) {
+    if (admin) {
+      const numbers = await getAdminWhatsAppNumbers();
+      const message = whatsapp.adminStatus(order, status, note);
+      numbers.forEach((to) => waJobs.push(sendWhatsApp({ to, message })));
+    }
+    if (customer && ['out_for_delivery', 'delivered', 'cancelled'].includes(status)) {
+      const phone = order.shippingAddress?.phone || order.customerSnapshot?.phone;
+      if (phone) waJobs.push(sendWhatsApp({ to: phone, message: whatsapp.customerStatus(order, status, note) }));
+    }
+  }
+
+  if (!jobs.length && !waJobs.length) return [];
   const results = await Promise.allSettled(jobs);
   reportFailures(`status ${status}`, results);
+
+  if (waJobs.length) {
+    const waResults = await Promise.allSettled(waJobs);
+    reportFailures(`status ${status} whatsapp`, waResults);
+    return [...results, ...waResults];
+  }
   return results;
 }
 
@@ -131,29 +214,64 @@ async function sendRiderDeliveredAdmin(order, rider) {
   const storeName = await getStoreName();
   const tpl = templates.riderDeliveredAdmin({ order, rider, storeName, adminUrl: adminOrderUrl(order) });
   const recipients = await getAdminRecipients();
-  if (!recipients.length) return { skipped: true, reason: 'no-admin-recipients' };
-  const result = await sendMail({ to: recipients, subject: tpl.subject, html: tpl.html });
-  if (result.skipped) console.warn(`[notify] rider delivered: ${result.reason || 'skipped'}`);
+  let result = { skipped: true, reason: 'no-admin-recipients' };
+  if (recipients.length) {
+    result = await sendMail({ to: recipients, subject: tpl.subject, html: tpl.html });
+    if (result.skipped) console.warn(`[notify] rider delivered: ${result.reason || 'skipped'}`);
+  }
+
+  if (await whatsappOn()) {
+    const numbers = await getAdminWhatsAppNumbers();
+    if (numbers.length) {
+      const message = whatsapp.riderDeliveredAdmin(order, rider);
+      const waResults = await Promise.allSettled(numbers.map((to) => sendWhatsApp({ to, message })));
+      reportFailures('rider delivered whatsapp', waResults);
+    }
+  }
   return result;
 }
 
 async function sendRiderAssigned(order, rider) {
-  const email = String(rider?.email || '').trim();
-  if (!email) return { skipped: true, reason: 'no-rider-email' };
   const storeName = await getStoreName();
-  const tpl = templates.riderAssigned({ order, rider, storeName });
-  const result = await sendMail({ to: email, subject: tpl.subject, html: tpl.html });
-  if (result.skipped) console.warn(`[notify] rider assigned: ${result.reason || 'skipped'}`);
-  return result;
+  const jobs = [];
+
+  const email = String(rider?.email || '').trim();
+  if (email) {
+    const tpl = templates.riderAssigned({ order, rider, storeName });
+    jobs.push(sendMail({ to: email, subject: tpl.subject, html: tpl.html }));
+  } else {
+    jobs.push(Promise.resolve({ skipped: true, reason: 'no-rider-email' }));
+  }
+
+  // WhatsApp the assigned rider about their new delivery.
+  if (await whatsappOn()) {
+    const phone = normalizePhone(rider?.phone);
+    if (phone) jobs.push(sendWhatsApp({ to: phone, message: whatsapp.riderAssigned(order, rider) }));
+  }
+
+  const results = await Promise.allSettled(jobs);
+  reportFailures('rider assigned', results);
+  return results;
 }
 
 async function sendCustomerCancelled(order) {
   const storeName = await getStoreName();
   const tpl = templates.customerCancelledAdmin({ order, storeName });
   const recipients = await getAdminRecipients();
-  if (!recipients.length) return { skipped: true, reason: 'no-admin-recipients' };
-  const result = await sendMail({ to: recipients, subject: tpl.subject, html: tpl.html });
-  if (result.skipped) console.warn(`[notify] customer cancelled: ${result.reason || 'skipped'}`);
+  let result = { skipped: true, reason: 'no-admin-recipients' };
+  if (recipients.length) {
+    result = await sendMail({ to: recipients, subject: tpl.subject, html: tpl.html });
+    if (result.skipped) console.warn(`[notify] customer cancelled: ${result.reason || 'skipped'}`);
+  }
+
+  if (await whatsappOn()) {
+    const numbers = await getAdminWhatsAppNumbers();
+    if (numbers.length) {
+      const message = whatsapp.adminCancelled(order);
+      const waResults = await Promise.allSettled(numbers.map((to) => sendWhatsApp({ to, message })));
+      reportFailures('customer cancelled whatsapp', waResults);
+    }
+  }
   return result;
 }
 

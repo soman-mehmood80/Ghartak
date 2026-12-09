@@ -7,6 +7,8 @@ const { success } = require('../utils/apiResponse');
 const { sendMail, verifyConnection, isConfigured, resetTransporter } = require('../services/emailService');
 const { configured: cloudinaryConfigured } = require('../services/cloudinaryService');
 const { testEmail } = require('../services/emailTemplates');
+const { normalizePhone, whatsappConfigured, providerLabel, sendWhatsApp } = require('../services/whatsappService');
+const whatsappMessages = require('../services/whatsappMessages');
 
 function parseZones(raw) {
   if (!raw) return [];
@@ -41,6 +43,22 @@ function parseEmails(raw) {
   if (Array.isArray(raw)) return raw.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
   if (typeof raw === 'string') return raw.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
   return [];
+}
+
+function parsePhones(raw) {
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(',')
+      : [];
+  const seen = new Set();
+  return list
+    .map((value) => normalizePhone(value))
+    .filter((phone) => {
+      if (!phone || seen.has(phone)) return false;
+      seen.add(phone);
+      return true;
+    });
 }
 
 const THEME_KEYS = ['primary', 'primaryDark', 'accent', 'accentDark', 'danger', 'ink', 'muted', 'canvas', 'line'];
@@ -87,6 +105,8 @@ exports.getAdmin = asyncHandler(async (_req, res) => {
     ...s.toObject(),
     smtpConfigured: isConfigured(),
     cloudinaryConfigured,
+    whatsappConfigured: whatsappConfigured(),
+    whatsappProvider: providerLabel(),
   });
 });
 
@@ -114,6 +134,8 @@ exports.update = asyncHandler(async (req, res) => {
   if (body.deliveryZones !== undefined) s.deliveryZones = parseZones(body.deliveryZones);
   if (body.deliveryAreas !== undefined) s.deliveryAreas = parseAreas(body.deliveryAreas);
   if (body.orderAlertEmails !== undefined) s.orderAlertEmails = parseEmails(body.orderAlertEmails);
+  if (body.whatsappAlertNumbers !== undefined) s.whatsappAlertNumbers = parsePhones(body.whatsappAlertNumbers);
+  if (body.whatsappNotifications !== undefined) s.whatsappNotifications = body.whatsappNotifications === true || body.whatsappNotifications === 'true';
   if (body.theme !== undefined) {
     s.theme = { ...(s.theme?.toObject?.() || s.theme || {}), ...parseTheme(body.theme) };
   }
@@ -131,6 +153,25 @@ exports.testEmail = asyncHandler(async (req, res) => {
   const result = await sendMail({ to, subject: tpl.subject, html: tpl.html });
   if (result.skipped) throw AppError.badRequest(result.error || 'Email was not sent. Check SMTP configuration.', 'EMAIL_FAILED');
   return success(res, result, 'Test email sent.');
+});
+
+exports.testWhatsApp = asyncHandler(async (req, res) => {
+  if (!whatsappConfigured()) {
+    throw AppError.badRequest(
+      'WhatsApp is not connected yet. Add UltraMsg or WhatsApp Cloud API keys on the server, then try again.',
+      'WHATSAPP_NOT_CONFIGURED'
+    );
+  }
+  const raw = req.body.to !== undefined
+    ? req.body.to
+    : (await Settings.getSingleton()).whatsappAlertNumbers || [];
+  const targets = parsePhones(raw);
+  const to = targets[0];
+  if (!to) throw AppError.badRequest('Enter a WhatsApp number (for example 03148462530).');
+  const message = whatsappMessages.testMessage(req.user?.name);
+  const result = await sendWhatsApp({ to, message });
+  if (!result.ok) throw AppError.badRequest(result.error || 'WhatsApp message was not sent.', 'WHATSAPP_FAILED');
+  return success(res, result, `Test WhatsApp sent to ${to}.`);
 });
 
 exports.smtpStatus = asyncHandler(async (_req, res) => {

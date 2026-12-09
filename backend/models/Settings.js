@@ -58,6 +58,9 @@ const settingsSchema = new mongoose.Schema(
     deliveryZones: { type: [deliveryZoneSchema], default: [] },
     deliveryAreas: { type: [deliveryAreaSchema], default: [] },
     orderAlertEmails: { type: [String], default: [] },
+    // WhatsApp numbers that receive admin order alerts (e.g. ["03148462530"]).
+    whatsappAlertNumbers: { type: [String], default: [] },
+    whatsappNotifications: { type: Boolean, default: true },
     theme: { type: themeSchema, default: () => ({}) },
     seedFlags: {
       defaultRiderSeeded: { type: Boolean, default: false },
