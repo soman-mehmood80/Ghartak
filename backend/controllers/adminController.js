@@ -142,6 +142,30 @@ exports.createRider = asyncHandler(async (req, res) => {
   return success(res, rider.toSafeObject(), 'Rider account created.', 201);
 });
 
+exports.updateRider = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw AppError.badRequest('Invalid rider.');
+  const rider = await User.findOne({ _id: req.params.id, role: 'rider' }).select('+password');
+  if (!rider) throw AppError.notFound('Rider not found.');
+
+  if (req.body.name !== undefined) {
+    const name = String(req.body.name || '').trim();
+    if (!name) throw AppError.badRequest('Rider name cannot be empty.');
+    rider.name = name;
+  }
+  if (req.body.phone !== undefined) {
+    // This is the WhatsApp number that receives new delivery details.
+    rider.phone = String(req.body.phone || '').trim();
+  }
+  if (req.body.password) {
+    const password = String(req.body.password);
+    if (password.length < 8) throw AppError.badRequest('Password must be at least 8 characters.');
+    rider.password = password;
+  }
+
+  await rider.save();
+  return success(res, rider.toSafeObject(), 'Rider updated.');
+});
+
 exports.deleteRider = asyncHandler(async (req, res) => {
   if (String(req.user._id) === String(req.params.id)) throw AppError.badRequest('You cannot remove your own account.');
   if (!mongoose.isValidObjectId(req.params.id)) throw AppError.badRequest('Invalid rider.');
